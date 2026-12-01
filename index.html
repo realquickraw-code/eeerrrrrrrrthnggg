@@ -49,7 +49,7 @@
         THE PURE FULL-BLEED TILED STREAM:
         Zero header. Zero buttons. Zero captions. Zero margins.
         Every row is a full-width strip tiled with copies of one image/GIF.
-        Click any strip -> jump straight to its source (Flickr, Tumblr, Archive, LinkedIn, etc.).
+        Click any strip -> jump straight to its source (Archive, Are.na, GifCities, Commons, LoC, Artic, CMA).
         Drifts endlessly bottom-to-top on its own; wheel/touch scrolls freely anytime.
     -->
     <main id="filmstrip" class="w-full flex flex-col m-0 p-0 gap-0">
@@ -82,7 +82,7 @@
                 <input id="urlInput" type="url" required placeholder="https://.../tile.gif (URL картинки или гифки)"
                     class="w-full px-3 py-2 border border-neutral-300 rounded text-xs focus:outline-none focus:border-neutral-950">
                 <div class="flex gap-2">
-                    <input id="hrefInput" type="url" placeholder="https://flickr.com/... (ссылка по клику, опц.)"
+                    <input id="hrefInput" type="url" placeholder="https://archive.org/... (ссылка по клику, опц.)"
                         class="flex-1 px-3 py-2 border border-neutral-300 rounded text-xs focus:outline-none focus:border-neutral-950">
                     <button type="submit" class="px-3.5 py-2 rounded bg-neutral-950 text-white hover:bg-neutral-700 transition-colors cursor-pointer font-bold">
                         +
@@ -93,25 +93,31 @@
                 </p>
             </form>
 
-            <!-- Live Web Scout (Internet Archive + Wikimedia Commons) -->
+            <!-- Endless Multi-Source Live Scout -->
             <div class="border-t border-neutral-200 pt-3 space-y-2">
-                <div class="flex items-center justify-between">
-                    <span class="text-[11px] text-neutral-500 uppercase">Живой скаут (Archive + Commons)</span>
-                    <span id="scoutStatus" class="text-[10px] text-neutral-400">улов #01 загружен</span>
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-[11px] text-neutral-500 uppercase">Авто-скаут (7 источников)</span>
+                    <span id="scoutStatus" class="text-[10px] text-neutral-400 truncate">инициализация...</span>
                 </div>
                 <div class="flex gap-2">
                     <select id="scoutTopicSelect"
                         class="flex-1 px-2.5 py-2 border border-neutral-300 rounded text-xs bg-white focus:outline-none focus:border-neutral-950">
-                        <option value="random">случайная кроличья нора</option>
+                        <option value="random">случайная кроличья нора (всё сразу)</option>
                         <option value="oracle">60-е: Oracle / андеграунд-пресса</option>
                         <option value="japan">Япония 70–80-е / фото / зины</option>
-                        <option value="cyber">Mondo 2000 / Emigre / синт</option>
-                        <option value="comix">Heavy Metal / комиксы / панк</option>
+                        <option value="cyber">Mondo 2000 / Emigre / синт / кибер</option>
+                        <option value="comix">Heavy Metal / комиксы / панк / рейв</option>
+                        <option value="gifcities">GifCities 90-е / GeoCities GIF</option>
+                        <option value="avant">Are.na / авангард / фотоархивы</option>
                     </select>
                     <button id="runScoutBtn" type="button"
                         class="px-3 py-2 rounded bg-neutral-950 text-white hover:bg-neutral-700 transition-colors cursor-pointer font-bold">
                         рыть
                     </button>
+                </div>
+                <div class="flex items-center justify-between text-[10px] text-neutral-400">
+                    <span id="scoutMetrics">в очереди: 0 • добыто: 0</span>
+                    <button id="resetSeenBtn" type="button" class="underline hover:text-neutral-800 cursor-pointer">сбросить память</button>
                 </div>
             </div>
 
@@ -129,7 +135,7 @@
             </div>
 
             <div class="text-[10px] text-neutral-400 border-t border-neutral-100 pt-3 space-y-1">
-                <p><span class="text-neutral-700 font-bold">Клик по полосе</span> — прыжок на первоисточник (Archive / Flickr / Tumblr / Commons)</p>
+                <p><span class="text-neutral-700 font-bold">Клик по полосе</span> — прыжок на первоисточник (Archive / Are.na / GifCities / Commons / LoC / музеи)</p>
                 <p><span class="text-neutral-700 font-bold">Колесо / свайп</span> — крути куда хочешь, потом лента сама продолжит ход</p>
                 <p><span class="text-neutral-700 font-bold">Space</span> — пауза &nbsp;•&nbsp; <span class="text-neutral-700 font-bold">S</span> — новый рейд скаута &nbsp;•&nbsp; <span class="text-neutral-700 font-bold">B</span> — фон</p>
             </div>
@@ -144,10 +150,6 @@
     </div>
 
     <script>
-        /**
-         * SCOUT DROP #01 — Real verified underground newspapers, zines, & artbooks
-         * Pulled directly from Internet Archive (Letterform Archive, Daniel D. Teoli Jr., Folkscanomy)
-         */
         const SCOUT_DROP_01 = [
             {
                 type: 'url',
@@ -249,27 +251,114 @@
             }
         ];
 
-        // Scout search presets for live browser raids (Internet Archive + Wikimedia Commons)
+        // Rotating multi-source rabbit-hole queries (7 zero-key CORS open archives)
         const SCOUT_PRESETS = {
             random: {
-                ia: '(collection:letterformarchive OR collection:folkscanomy_art OR subject:"underground newspapers" OR subject:"zines") AND mediatype:texts',
-                wiki: 'filetype:bitmap (poster 1968 OR neon sign night OR psychedelic OR vintage magazine)'
+                ia: [
+                    '(collection:letterformarchive OR collection:folkscanomy_art) AND mediatype:texts',
+                    '(subject:"underground newspapers" OR subject:"zines" OR subject:"counterculture") AND mediatype:texts',
+                    '(collection:pulpmagazinearchive OR collection:magazine_rack OR collection:comics) AND mediatype:texts',
+                    '(poster OR flyer OR zine OR psychedelic OR brutalism OR neon) AND mediatype:image',
+                    '(collection:concertposters OR subject:"album covers" OR subject:"cassette") AND mediatype:image',
+                    '(collection:vintagesoftware OR subject:"synthesizers" OR subject:"cyberpunk") AND (mediatype:texts OR mediatype:image)'
+                ],
+                wiki: [
+                    'filetype:bitmap (vintage poster OR psychedelic poster OR neon sign night)',
+                    'filetype:bitmap (brutalist architecture OR soviet poster OR avant-garde poster)',
+                    'filetype:bitmap (Tokyo street 1970s OR Tokyo neon OR Shinjuku night)',
+                    'filetype:bitmap (analog synthesizer OR oscilloscope OR vintage computer 1980s)',
+                    'filetype:bitmap (punk flyer OR underground comic OR street photography 1970s)'
+                ],
+                arena: ['zine', 'brutalism', 'graphic design 90s', 'cyberpunk', 'film stills', 'tape covers', 'ephemera', 'japanese photography', 'psychedelic', 'typography'],
+                gifcities: ['neon', 'fire', 'skull', 'cyber', 'space', 'eye', 'rave', 'computer', 'synth', 'matrix', 'alien', 'ufo'],
+                artic: ['poster', 'photography night', 'avant-garde', 'japanese woodblock', 'surrealism', 'dada', 'bauhaus', 'pop art'],
+                cma: ['print', 'photograph', 'poster', 'japan', 'abstract', 'modern'],
+                loc: ['neon night', 'poster 1968', 'street photography', 'subway', 'cinema', 'jazz', 'motel', 'industrial']
             },
             oracle: {
-                ia: '(subject:"underground newspapers" OR subject:"counterculture" OR title:"oracle" OR title:"village other") AND mediatype:texts',
-                wiki: 'filetype:bitmap ("San Francisco" 1967 OR "Haight-Ashbury" OR hippie poster 1968)'
+                ia: [
+                    '(subject:"underground newspapers" OR subject:"counterculture") AND mediatype:texts',
+                    '(title:"oracle" OR title:"village other" OR title:"whole earth") AND mediatype:texts',
+                    '(subject:"psychedelic" OR subject:"hippies" OR subject:"1960s") AND (mediatype:texts OR mediatype:image)'
+                ],
+                wiki: [
+                    'filetype:bitmap ("San Francisco" 1967 OR "Haight-Ashbury" OR hippie poster)',
+                    'filetype:bitmap (psychedelic poster 1968 OR underground press OR Woodstock 1969)'
+                ],
+                arena: ['psychedelic', '1960s print', 'counterculture', 'underground press'],
+                gifcities: ['psychedelic', 'peace', 'trippy', 'spiral', 'sun'],
+                artic: ['psychedelic', '1960s poster', 'pop art'],
+                cma: ['1960s print', 'poster'],
+                loc: ['1968 protest', 'psychedelic poster', 'haight ashbury', '1960s street']
             },
             japan: {
-                ia: '(subject:"japanese" AND (subject:"photography" OR subject:"magazine" OR subject:"graphic design")) AND mediatype:texts',
-                wiki: 'filetype:bitmap (Tokyo neon 1970s OR Tokyo street 1980s OR Shinjuku night)'
+                ia: [
+                    '(subject:"japanese" AND (subject:"photography" OR subject:"magazine" OR subject:"graphic design")) AND mediatype:texts',
+                    '(title:"popeye" OR title:"provoke" OR subject:"tokyo") AND (mediatype:texts OR mediatype:image)'
+                ],
+                wiki: [
+                    'filetype:bitmap (Tokyo neon 1970s OR Tokyo street 1980s OR Shinjuku night)',
+                    'filetype:bitmap (ukiyo-e OR Japanese poster OR Osaka neon)'
+                ],
+                arena: ['japanese graphic design', 'tokyo photography', 'japanese magazine', 'provoke'],
+                gifcities: ['tokyo', 'anime', 'kanji', 'neon', 'cyber'],
+                artic: ['japanese print', 'ukiyo-e', 'tokyo photography'],
+                cma: ['japanese woodblock', 'japan print'],
+                loc: ['tokyo', 'japan street', 'japanese poster']
             },
             cyber: {
-                ia: '(title:"Mondo 2000" OR title:"Emigre" OR title:"Whole Earth" OR subject:"synthesizers") AND mediatype:texts',
-                wiki: 'filetype:bitmap (analog synthesizer OR vintage computer 1980s OR oscilloscope)'
+                ia: [
+                    '(title:"Mondo 2000" OR title:"Emigre" OR title:"Whole Earth" OR subject:"synthesizers") AND mediatype:texts',
+                    '(collection:vintagesoftware OR subject:"computer graphics" OR subject:"cybernetics") AND (mediatype:texts OR mediatype:image)'
+                ],
+                wiki: [
+                    'filetype:bitmap (analog synthesizer OR vintage computer 1980s OR oscilloscope)',
+                    'filetype:bitmap (modular synthesizer OR CRT monitor OR cassette tape)'
+                ],
+                arena: ['cybernetics', 'synthesizer', '90s web', 'emigre', 'interface design', 'crt'],
+                gifcities: ['computer', 'cyber', 'matrix', 'synth', 'glitch', 'tv', 'modem'],
+                artic: ['geometric abstraction', 'optical art', 'constructivism'],
+                cma: ['geometric', 'modernist'],
+                loc: ['computer', 'electronics', 'radio', 'laboratory']
             },
             comix: {
-                ia: '(subject:"underground comix" OR subject:"punk" OR subject:"zine" OR title:"Heavy Metal") AND mediatype:texts',
-                wiki: 'filetype:bitmap (punk flyer OR vintage comic cover OR xerox zine)'
+                ia: [
+                    '(subject:"underground comix" OR subject:"punk" OR subject:"zine" OR title:"Heavy Metal") AND mediatype:texts',
+                    '(collection:pulpmagazinearchive OR collection:comics OR subject:"rave") AND (mediatype:texts OR mediatype:image)'
+                ],
+                wiki: [
+                    'filetype:bitmap (punk flyer OR vintage comic cover OR xerox zine)',
+                    'filetype:bitmap (graffiti wall OR punk rock OR fanzine)'
+                ],
+                arena: ['punk zine', 'underground comix', 'rave flyer', 'xerox', 'heavy metal magazine'],
+                gifcities: ['skull', 'punk', 'fire', 'lightning', 'guitar', 'alien'],
+                artic: ['comic', 'caricature', 'expressionism'],
+                cma: ['satire', 'woodcut'],
+                loc: ['punk', 'comic', 'graffiti', 'rock concert']
+            },
+            gifcities: {
+                ia: ['(mediatype:image AND format:"Animated GIF")'],
+                wiki: ['filetype:bitmap (pixel art OR retro computer OR neon sign)'],
+                arena: ['net art', 'geocities', 'gif', 'early web'],
+                gifcities: ['neon', 'fire', 'space', 'skull', 'eye', 'computer', 'alien', 'ufo', 'cyber', 'tv', 'glitch', 'rave', 'flame', '3d'],
+                artic: ['op art', 'digital'],
+                cma: ['abstract'],
+                loc: ['neon', 'arcade']
+            },
+            avant: {
+                ia: [
+                    '(collection:letterformarchive OR subject:"avant-garde" OR subject:"bauhaus") AND mediatype:texts',
+                    '(subject:"experimental film" OR subject:"dada" OR subject:"surrealism") AND (mediatype:texts OR mediatype:image)'
+                ],
+                wiki: [
+                    'filetype:bitmap (constructivism OR bauhaus OR brutalism OR avant-garde)',
+                    'filetype:bitmap (black and white street photography OR surrealism)'
+                ],
+                arena: ['avant-garde', 'brutalism', 'film stills', 'experimental typography', 'archive'],
+                gifcities: ['eye', 'spiral', 'abstract', 'art'],
+                artic: ['avant-garde', 'surrealism', 'dada', 'bauhaus', 'photography'],
+                cma: ['photography', 'modernism', 'print'],
+                loc: ['architecture', 'modernist', 'experimental', 'street photography']
             }
         };
 
@@ -882,16 +971,33 @@
         };
 
         /**
-         * STATE & FULL-BLEED TILED INFINITE STREAM ENGINE
+         * STATE & ENDLESS MULTI-SOURCE TILED STREAM ENGINE (STREAMING, ZERO-REPEAT)
          */
+        const SEEN_STORAGE_KEY = 'errr_seen_urls_v5';
+        const MAX_SEEN_CACHE = 3500;
+        const MAX_DOM_ROWS = 68;
+        const AUTO_SCOUT_THRESHOLD = 28;
+        const SCOUT_COOLDOWN_MS = 2200;
+
         let userItems = [];
-        let liveScoutItems = [];
-        const seenScoutUrls = new Set(SCOUT_DROP_01.map(i => i.url));
-        let isScouting = false;
-        let activeGifs = []; // Mounted full-width animated tiled strips
-        let svgRows = [];    // Mounted SVG tiled rows (so resize can add more copies seamlessly)
+        let freshQueue = [];          // Strictly unseen, unrendered items
+        let renderedUrls = new Set(); // Never render the same URL twice in one session
+        let seenScoutUrls = new Set();
+        let recyclePool = [...SCOUT_DROP_01]; // Used ONLY if 100% offline / blocked by sandbox CSP
+        let totalDiscoveredCount = 0;
+
+        let activeAdaptersCount = 0;
+        let lastScoutTs = 0;
+        let sourceRotationCursor = 0;
+        let stripsSinceProceduralGif = 0;
+        let lastSourceStats = {};
+        let consecutiveEmptyRaids = 0;
+        let isAppending = false;
+
+        let activeGifs = [];
+        let svgRows = [];
         let isBlackBg = true;
-        let isAutoDrift = true; // Auto-moves bottom-to-top right out of the box
+        let isAutoDrift = true;
         const SPEED_STEPS = [
             { label: '0.5x', pxPerSec: 26 },
             { label: '1x', pxPerSec: 52 },
@@ -902,12 +1008,23 @@
         let lastFrameTs = 0;
         let scrollRemainder = 0;
         let manualPauseUntil = 0;
-        let batchDeck = [];
 
-        // Scale strip height nicely on mobile so multiple horizontal copies stay clearly visible
         function getEffectiveRowH(baseH) {
             const scale = window.innerWidth < 640 ? 0.62 : 1;
             return Math.max(96, Math.round(baseH * scale));
+        }
+
+        function pickRandom(arr) {
+            return arr[Math.floor(Math.random() * arr.length)];
+        }
+
+        function shuffle(arr) {
+            const copy = arr.slice();
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
         }
 
         function loadUserItems() {
@@ -925,27 +1042,381 @@
             } catch (_) {}
         }
 
-        function shuffle(arr) {
-            const copy = arr.slice();
-            for (let i = copy.length - 1; i > 0; i--) {
-                const j = Math.floor(Math.random() * (i + 1));
-                [copy[i], copy[j]] = [copy[j], copy[i]];
-            }
-            return copy;
+        function loadSeenCache() {
+            try {
+                const raw = localStorage.getItem(SEEN_STORAGE_KEY);
+                if (raw) {
+                    const arr = JSON.parse(raw);
+                    if (Array.isArray(arr)) {
+                        arr.forEach(u => seenScoutUrls.add(u));
+                    }
+                }
+            } catch (_) {}
         }
 
-        function nextItemFromDeck() {
-            if (batchDeck.length === 0) {
-                const combined = [
-                    ...SCOUT_DROP_01,
-                    ...liveScoutItems,
-                    ...GIF_ITEMS,
-                    ...userItems,
-                    ...STATIC_ITEMS.slice(0, 4)
-                ];
-                batchDeck = shuffle(combined);
+        function saveSeenCache() {
+            try {
+                const arr = Array.from(seenScoutUrls);
+                const trimmed = arr.length > MAX_SEEN_CACHE ? arr.slice(arr.length - MAX_SEEN_CACHE) : arr;
+                localStorage.setItem(SEEN_STORAGE_KEY, JSON.stringify(trimmed));
+            } catch (_) {}
+        }
+
+        function updateScoutMetricsUI() {
+            const el = document.getElementById('scoutMetrics');
+            if (el) {
+                const hits = Object.entries(lastSourceStats)
+                    .filter(([, n]) => n > 0)
+                    .map(([k, n]) => `${k}:${n}`)
+                    .join(' ');
+                el.textContent = `очередь: ${freshQueue.length} • новых: ${totalDiscoveredCount}${hits ? ' • ' + hits : ''}`;
             }
-            return batchDeck.pop();
+        }
+
+        // Streamed ingestion: called the millisecond ANY single adapter responds (no waiting for slow APIs)
+        function registerDiscovered(sourceName, items, injectTop = false) {
+            const accepted = [];
+            for (const item of items) {
+                if (!item || !item.url) continue;
+                if (seenScoutUrls.has(item.url) || renderedUrls.has(item.url)) continue;
+                seenScoutUrls.add(item.url);
+                accepted.push(item);
+            }
+            lastSourceStats[sourceName] = (lastSourceStats[sourceName] || 0) + accepted.length;
+
+            if (accepted.length > 0) {
+                consecutiveEmptyRaids = 0;
+                const mixed = shuffle(accepted);
+                // Interleave fresh arrivals into freshQueue so sources stay mixed instead of clumped
+                if (freshQueue.length === 0) {
+                    freshQueue.push(...mixed);
+                } else {
+                    for (const it of mixed) {
+                        const pos = Math.floor(Math.random() * (freshQueue.length + 1));
+                        freshQueue.splice(pos, 0, it);
+                    }
+                }
+                recyclePool.push(...mixed);
+                if (recyclePool.length > 600) {
+                    recyclePool = recyclePool.slice(recyclePool.length - 600);
+                }
+                totalDiscoveredCount += mixed.length;
+                saveSeenCache();
+                updateScoutMetricsUI();
+
+                const statusEl = document.getElementById('scoutStatus');
+                if (statusEl) statusEl.textContent = `+${totalDiscoveredCount} живых полос`;
+
+                if (injectTop) {
+                    const filmstrip = document.getElementById('filmstrip');
+                    const frag = document.createDocumentFragment();
+                    const topSlice = [];
+                    while (topSlice.length < 4 && freshQueue.length > 0) {
+                        const next = freshQueue.shift();
+                        if (next && !renderedUrls.has(next.url)) {
+                            renderedUrls.add(next.url);
+                            topSlice.push(next);
+                        }
+                    }
+                    topSlice.forEach(item => frag.appendChild(createRowNode(item)));
+                    filmstrip.insertBefore(frag, filmstrip.firstChild);
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                } else {
+                    // If the viewport was waiting for fresh images, immediately top up the stream
+                    ensureFeedFilled();
+                }
+            } else {
+                updateScoutMetricsUI();
+            }
+            return accepted;
+        }
+
+        function fetchJsonWithTimeout(url, ms = 6500) {
+            const ctrl = new AbortController();
+            const timer = setTimeout(() => ctrl.abort(), ms);
+            return fetch(url, { signal: ctrl.signal })
+                .then(r => (r.ok ? r.json() : null))
+                .catch(() => null)
+                .finally(() => clearTimeout(timer));
+        }
+
+        // --- 7 ZERO-KEY CORS SCOUT ADAPTERS ---
+
+        async function scoutInternetArchive(preset) {
+            const q = pickRandom(preset.ia);
+            const sort = pickRandom(['downloads desc', 'date desc', 'addeddate desc', 'publicdate asc', '']);
+            const page = 1 + Math.floor(Math.random() * 65);
+            const sortParam = sort ? `&sort[]=${encodeURIComponent(sort)}` : '';
+            const url = `https://archive.org/advancedsearch.php?q=${encodeURIComponent(q)}&fl[]=identifier&fl[]=title&rows=18&page=${page}${sortParam}&output=json`;
+            const data = await fetchJsonWithTimeout(url);
+            const docs = data?.response?.docs || [];
+            return docs
+                .filter(d => d && d.identifier)
+                .map(d => ({
+                    type: 'url',
+                    source: 'IA',
+                    title: d.title || d.identifier,
+                    url: `https://archive.org/services/img/${encodeURIComponent(d.identifier)}`,
+                    href: `https://archive.org/details/${encodeURIComponent(d.identifier)}`,
+                    rowH: 185 + Math.floor(Math.random() * 55)
+                }));
+        }
+
+        async function scoutWikimedia(preset) {
+            const q = pickRandom(preset.wiki);
+            const offset = Math.floor(Math.random() * 400);
+            const url = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrnamespace=6&gsrlimit=16&gsroffset=${offset}&prop=imageinfo&iiprop=url|size&iiurlheight=360&format=json&origin=*`;
+            const data = await fetchJsonWithTimeout(url);
+            const pages = data?.query?.pages ? Object.values(data.query.pages) : [];
+            const out = [];
+            for (const p of pages) {
+                const info = p.imageinfo && p.imageinfo[0];
+                if (!info || !info.thumburl) continue;
+                if (info.width && info.height && (info.width < 150 || info.height < 120)) continue;
+                out.push({
+                    type: 'url',
+                    source: 'Commons',
+                    title: p.title || 'Wikimedia Commons',
+                    url: info.thumburl,
+                    href: info.descriptionurl || info.url,
+                    rowH: 180 + Math.floor(Math.random() * 50)
+                });
+            }
+            return out;
+        }
+
+        async function scoutArena(preset) {
+            const term = pickRandom(preset.arena);
+            const searchPage = 1 + Math.floor(Math.random() * 10);
+            const searchUrl = `https://api.are.na/v2/search/channels?q=${encodeURIComponent(term)}&per=8&page=${searchPage}`;
+            const searchData = await fetchJsonWithTimeout(searchUrl);
+            const channels = (searchData?.channels || []).filter(c => c && c.slug && (c.length || 0) >= 6);
+            if (channels.length === 0) return [];
+            const chosen = pickRandom(channels);
+            const chPage = 1 + Math.floor(Math.random() * Math.max(1, Math.min(10, Math.ceil((chosen.length || 20) / 20))));
+            const chUrl = `https://api.are.na/v2/channels/${encodeURIComponent(chosen.slug)}/contents?per=22&page=${chPage}`;
+            const chData = await fetchJsonWithTimeout(chUrl);
+            const contents = chData?.contents || [];
+            const out = [];
+            for (const b of contents) {
+                const imgUrl = b?.image?.display?.url || b?.image?.thumb?.url;
+                if (!imgUrl) continue;
+                out.push({
+                    type: 'url',
+                    source: 'Are.na',
+                    title: b.title || chosen.title || 'Are.na',
+                    url: imgUrl,
+                    href: b?.source?.url || `https://www.are.na/block/${b.id}`,
+                    rowH: 180 + Math.floor(Math.random() * 60)
+                });
+            }
+            return out;
+        }
+
+        async function scoutGifCities(preset) {
+            const term = pickRandom(preset.gifcities);
+            const url = `https://gifcities.archive.org/api/v1/gifsearch?q=${encodeURIComponent(term)}`;
+            const data = await fetchJsonWithTimeout(url);
+            if (!Array.isArray(data) || data.length === 0) return [];
+            const good = data.filter(g => g && g.gif && (g.height || 0) >= 75 && (g.width || 0) >= 75);
+            const sample = shuffle(good).slice(0, 14);
+            const out = [];
+            for (const g of sample) {
+                const slashIdx = g.gif.indexOf('/');
+                if (slashIdx <= 0) continue;
+                const ts = g.gif.slice(0, slashIdx);
+                const origUrl = g.gif.slice(slashIdx + 1);
+                out.push({
+                    type: 'url',
+                    source: 'GifCities',
+                    title: g.url_text || 'GeoCities GIF',
+                    url: `https://web.archive.org/web/${ts}im_/${origUrl}`,
+                    href: g.page || `https://gifcities.archive.org/?q=${encodeURIComponent(term)}`,
+                    rowH: Math.min(220, Math.max(135, (g.height || 150) + 20))
+                });
+            }
+            return out;
+        }
+
+        async function scoutArtic(preset) {
+            const term = pickRandom(preset.artic);
+            const page = 1 + Math.floor(Math.random() * 60);
+            const url = `https://api.artic.edu/api/v1/artworks/search?q=${encodeURIComponent(term)}&fields=id,title,image_id&limit=18&page=${page}`;
+            const data = await fetchJsonWithTimeout(url);
+            const list = data?.data || [];
+            return list
+                .filter(d => d && d.image_id)
+                .map(d => ({
+                    type: 'url',
+                    source: 'Artic',
+                    title: d.title || 'Art Institute of Chicago',
+                    url: `https://www.artic.edu/iiif/2/${encodeURIComponent(d.image_id)}/full/400,/0/default.jpg`,
+                    href: `https://www.artic.edu/artworks/${d.id}`,
+                    rowH: 190 + Math.floor(Math.random() * 55)
+                }));
+        }
+
+        async function scoutCleveland(preset) {
+            const term = pickRandom(preset.cma);
+            const useQuery = Math.random() > 0.35;
+            const skip = Math.floor(Math.random() * (useQuery ? 300 : 12000));
+            const qParam = useQuery ? `&q=${encodeURIComponent(term)}` : '';
+            const url = `https://openaccess-api.clevelandart.org/api/artworks/?has_image=1${qParam}&limit=16&skip=${skip}`;
+            const data = await fetchJsonWithTimeout(url);
+            const list = data?.data || [];
+            const out = [];
+            for (const d of list) {
+                const imgUrl = d?.images?.web?.url;
+                if (!imgUrl) continue;
+                out.push({
+                    type: 'url',
+                    source: 'CMA',
+                    title: d.title || 'Cleveland Museum of Art',
+                    url: imgUrl,
+                    href: d.url || 'https://www.clevelandart.org/art/collection/search',
+                    rowH: 185 + Math.floor(Math.random() * 50)
+                });
+            }
+            return out;
+        }
+
+        async function scoutLoc(preset) {
+            const term = pickRandom(preset.loc);
+            const sp = 1 + Math.floor(Math.random() * 35);
+            const url = `https://www.loc.gov/photos/?q=${encodeURIComponent(term)}&fo=json&c=16&sp=${sp}`;
+            const data = await fetchJsonWithTimeout(url);
+            const results = data?.results || [];
+            const out = [];
+            for (const d of results) {
+                let imgUrl = Array.isArray(d.image_url) ? d.image_url[d.image_url.length - 1] : d.image_url;
+                if (!imgUrl || typeof imgUrl !== 'string') continue;
+                if (imgUrl.startsWith('//')) imgUrl = 'https:' + imgUrl;
+                if (!/^https?:\/\//.test(imgUrl)) continue;
+                out.push({
+                    type: 'url',
+                    source: 'LoC',
+                    title: d.title || 'Library of Congress',
+                    url: imgUrl,
+                    href: d.url || 'https://www.loc.gov/photos/',
+                    rowH: 180 + Math.floor(Math.random() * 50)
+                });
+            }
+            return out;
+        }
+
+        const SCOUT_ADAPTERS = [
+            { name: 'IA', fn: scoutInternetArchive },
+            { name: 'Commons', fn: scoutWikimedia },
+            { name: 'Artic', fn: scoutArtic },
+            { name: 'GifCities', fn: scoutGifCities },
+            { name: 'Are.na', fn: scoutArena },
+            { name: 'CMA', fn: scoutCleveland },
+            { name: 'LoC', fn: scoutLoc }
+        ];
+
+        // STREAMING MULTI-SOURCE SCOUT: each adapter pushes directly into freshQueue as soon as it resolves
+        function runLiveScout(topicKey = null, silent = false, runAll = false) {
+            const now = Date.now();
+            if (activeAdaptersCount > 0 && silent) return;
+            if (silent && now - lastScoutTs < SCOUT_COOLDOWN_MS) return;
+
+            lastScoutTs = now;
+            const activeTopic = topicKey || document.getElementById('scoutTopicSelect')?.value || 'random';
+            const preset = SCOUT_PRESETS[activeTopic] || SCOUT_PRESETS.random;
+
+            const statusEl = document.getElementById('scoutStatus');
+            const btnEl = document.getElementById('runScoutBtn');
+            if (statusEl) statusEl.textContent = 'скаут роет архивы...';
+            if (btnEl) btnEl.disabled = true;
+            if (!silent) showToast('скаут вышел на охоту...');
+
+            let chosenAdapters = [];
+            if (runAll) {
+                chosenAdapters = SCOUT_ADAPTERS.slice();
+            } else if (activeTopic === 'gifcities') {
+                chosenAdapters = [SCOUT_ADAPTERS[3], SCOUT_ADAPTERS[0], SCOUT_ADAPTERS[4]];
+            } else if (activeTopic === 'avant') {
+                chosenAdapters = [SCOUT_ADAPTERS[4], SCOUT_ADAPTERS[2], SCOUT_ADAPTERS[5], SCOUT_ADAPTERS[6]];
+            } else {
+                for (let i = 0; i < 4; i++) {
+                    chosenAdapters.push(SCOUT_ADAPTERS[(sourceRotationCursor + i) % SCOUT_ADAPTERS.length]);
+                }
+                sourceRotationCursor = (sourceRotationCursor + 3) % SCOUT_ADAPTERS.length;
+            }
+
+            let raidAdded = 0;
+            let injectedOnce = false;
+            activeAdaptersCount += chosenAdapters.length;
+
+            chosenAdapters.forEach(adapter => {
+                adapter.fn(preset)
+                    .then(items => {
+                        if (Array.isArray(items) && items.length > 0) {
+                            const shouldInject = !silent && !injectedOnce;
+                            const added = registerDiscovered(adapter.name, items, shouldInject);
+                            if (added.length > 0) {
+                                raidAdded += added.length;
+                                if (shouldInject) injectedOnce = true;
+                            }
+                        }
+                    })
+                    .catch(() => {})
+                    .finally(() => {
+                        activeAdaptersCount = Math.max(0, activeAdaptersCount - 1);
+                        if (activeAdaptersCount === 0) {
+                            if (btnEl) btnEl.disabled = false;
+                            if (raidAdded === 0) {
+                                consecutiveEmptyRaids++;
+                                if (totalDiscoveredCount === 0 && consecutiveEmptyRaids >= 1) {
+                                    if (statusEl) statusEl.textContent = 'API заблокированы песочницей/сетью';
+                                    if (!silent) showToast('внешние API недоступны в этом окне — на pages.dev заработает напрямую');
+                                } else if (statusEl) {
+                                    statusEl.textContent = `в очереди: ${freshQueue.length}`;
+                                }
+                            } else {
+                                if (!silent) showToast(`+${raidAdded} свежих полос`);
+                                if (statusEl) statusEl.textContent = `+${totalDiscoveredCount} добыто`;
+                            }
+                            updateScoutMetricsUI();
+                            ensureFeedFilled();
+                        }
+                    });
+            });
+        }
+
+        function maybeTriggerAutoScout() {
+            if (freshQueue.length < AUTO_SCOUT_THRESHOLD && activeAdaptersCount === 0) {
+                runLiveScout(null, true, false);
+            }
+        }
+
+        function pullNextFreshItem() {
+            // Mix in one procedural canvas GIF every ~16 strips for lo-fi motion texture
+            stripsSinceProceduralGif++;
+            if (stripsSinceProceduralGif >= 16) {
+                stripsSinceProceduralGif = 0;
+                return pickRandom(GIF_ITEMS);
+            }
+
+            while (freshQueue.length > 0) {
+                const candidate = freshQueue.shift();
+                if (!candidate || !candidate.url) continue;
+                if (renderedUrls.has(candidate.url)) continue;
+                renderedUrls.add(candidate.url);
+                updateScoutMetricsUI();
+                maybeTriggerAutoScout();
+                return candidate;
+            }
+
+            // No unseen items right now: trigger scout and DO NOT dump duplicates while network is fetching
+            maybeTriggerAutoScout();
+            if (activeAdaptersCount > 0) {
+                return null; // Wait ~200-400ms for streaming adapter to land
+            }
+
+            // Only if completely offline or blocked by sandbox CSP: serve from reserve pool
+            const pool = userItems.length > 0 ? [...userItems, ...recyclePool] : recyclePool;
+            return pickRandom(pool);
         }
 
         // Fill an SVG strip container with enough identical side-by-side copies to span 100vw
@@ -982,12 +1453,53 @@
             }
         }
 
+        // Attach an external image URL to a strip with smart validation & silent swap on broken/tiny images
+        function mountUrlTile(row, tileDiv, item, rowH, retriesLeft = 4) {
+            row.href = item.href || 'https://archive.org/';
+            tileDiv.style.backgroundImage = `url("${item.url.replace(/"/g, '%22')}")`;
+
+            const fallbackSwap = () => {
+                if (retriesLeft > 0 && freshQueue.length > 0) {
+                    const replacement = freshQueue.shift();
+                    updateScoutMetricsUI();
+                    maybeTriggerAutoScout();
+                    if (replacement && replacement.type === 'url' && !renderedUrls.has(replacement.url)) {
+                        renderedUrls.add(replacement.url);
+                        mountUrlTile(row, tileDiv, replacement, rowH, retriesLeft - 1);
+                        return;
+                    }
+                }
+                // If broken and no fresh replacement right now, simply remove this row cleanly instead of spamming SVGs
+                if (row.parentNode && document.getElementById('filmstrip').children.length > 6) {
+                    row.parentNode.removeChild(row);
+                    return;
+                }
+                const fb = pickRandom(STATIC_ITEMS);
+                row.href = fb.href || 'https://archive.org/';
+                row.innerHTML = '';
+                const track = document.createElement('div');
+                track.className = 'flex flex-nowrap w-full h-full overflow-hidden';
+                populateSvgTiles(track, fb, rowH);
+                row.appendChild(track);
+                svgRows.push({ row, track, item: fb });
+            };
+
+            const probe = new Image();
+            probe.onload = () => {
+                if (probe.naturalWidth < 70 || probe.naturalHeight < 55) {
+                    fallbackSwap();
+                }
+            };
+            probe.onerror = fallbackSwap;
+            probe.src = item.url;
+        }
+
         // Build a single full-width clickable tiled strip row
         function createRowNode(item) {
             const rowH = getEffectiveRowH(item.rowH || 190);
             const row = document.createElement('a');
             row.className = 'strip-row';
-            row.href = item.href || 'https://www.flickr.com/explore';
+            row.href = item.href || 'https://archive.org/';
             row.target = '_blank';
             row.rel = 'noopener noreferrer';
             row.style.height = `${rowH}px`;
@@ -1031,38 +1543,72 @@
             } else if (item.type === 'url') {
                 const tileDiv = document.createElement('div');
                 tileDiv.className = 'w-full h-full';
-                tileDiv.style.backgroundImage = `url("${item.url.replace(/"/g, '%22')}")`;
                 tileDiv.style.backgroundRepeat = 'repeat-x';
                 tileDiv.style.backgroundSize = 'auto 100%';
                 tileDiv.style.backgroundPosition = 'left center';
-
-                // Graceful fallback if external archive image fails to load
-                const probe = new Image();
-                probe.onerror = () => {
-                    const fb = STATIC_ITEMS[Math.floor(Math.random() * STATIC_ITEMS.length)];
-                    row.innerHTML = '';
-                    const track = document.createElement('div');
-                    track.className = 'flex flex-nowrap w-full h-full overflow-hidden';
-                    populateSvgTiles(track, fb, rowH);
-                    row.appendChild(track);
-                    svgRows.push({ row, track, item: fb });
-                };
-                probe.src = item.url;
-
                 row.appendChild(tileDiv);
+                mountUrlTile(row, tileDiv, item, rowH, 4);
             }
 
             return row;
         }
 
-        // Append next batch of tiled strips to the infinite stream
-        function appendBatch(count = 8) {
+        // Seamless DOM Windowing: trims far-above-viewport rows without any visual jump so 24/7 drift stays light
+        function pruneOffscreenTopRows() {
             const filmstrip = document.getElementById('filmstrip');
-            const frag = document.createDocumentFragment();
-            for (let i = 0; i < count; i++) {
-                frag.appendChild(createRowNode(nextItemFromDeck()));
+            if (!filmstrip || filmstrip.children.length <= MAX_DOM_ROWS) return;
+
+            const cutoff = -window.innerHeight * 2.5;
+            let removedHeight = 0;
+            const removedNodes = new Set();
+
+            while (filmstrip.children.length > MAX_DOM_ROWS) {
+                const first = filmstrip.firstElementChild;
+                if (!first) break;
+                const rect = first.getBoundingClientRect();
+                if (rect.bottom >= cutoff) break;
+                removedHeight += rect.height;
+                removedNodes.add(first);
+                filmstrip.removeChild(first);
             }
-            filmstrip.appendChild(frag);
+
+            if (removedHeight > 0) {
+                window.scrollBy(0, -removedHeight);
+                activeGifs = activeGifs.filter(g => !removedNodes.has(g.row));
+                svgRows = svgRows.filter(s => !removedNodes.has(s.row));
+            }
+        }
+
+        // Append next batch of strictly fresh strips whenever approaching bottom
+        function appendBatch(count = 6) {
+            if (isAppending) return;
+            isAppending = true;
+            try {
+                const filmstrip = document.getElementById('filmstrip');
+                const frag = document.createDocumentFragment();
+                let added = 0;
+                for (let i = 0; i < count; i++) {
+                    const item = pullNextFreshItem();
+                    if (!item) break;
+                    frag.appendChild(createRowNode(item));
+                    added++;
+                }
+                if (added > 0) {
+                    filmstrip.appendChild(frag);
+                    pruneOffscreenTopRows();
+                }
+                maybeTriggerAutoScout();
+            } finally {
+                isAppending = false;
+            }
+        }
+
+        // Reliable distance-to-bottom check (never stalls like IntersectionObserver)
+        function ensureFeedFilled() {
+            const distToBottom = document.documentElement.scrollHeight - (window.scrollY + window.innerHeight);
+            if (distToBottom < 1800) {
+                appendBatch(6);
+            }
         }
 
         // Prepend a newly added user strip right into the current viewport
@@ -1081,91 +1627,6 @@
             filmstrip.insertBefore(node, filmstrip.firstChild);
             window.scrollTo({ top: 0, behavior: 'smooth' });
             showToast('полоса добавлена в ленту');
-        }
-
-        // LIVE BROWSER SCOUT: queries Internet Archive + Wikimedia Commons open APIs
-        async function runLiveScout(topicKey = 'random', silent = false) {
-            if (isScouting) return;
-            isScouting = true;
-
-            const statusEl = document.getElementById('scoutStatus');
-            const btnEl = document.getElementById('runScoutBtn');
-            if (statusEl) statusEl.textContent = 'скаут роет архивы...';
-            if (btnEl) btnEl.disabled = true;
-            if (!silent) showToast('скаут вышел на охоту...');
-
-            try {
-                const preset = SCOUT_PRESETS[topicKey] || SCOUT_PRESETS.random;
-                const discovered = [];
-
-                const iaPage = 1 + Math.floor(Math.random() * 14);
-                const iaUrl = `https://archive.org/advancedsearch.php?q=${encodeURIComponent(preset.ia)}&fl[]=identifier&fl[]=title&rows=14&page=${iaPage}&output=json`;
-
-                const wikiOffset = Math.floor(Math.random() * 60);
-                const wikiUrl = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(preset.wiki)}&gsrnamespace=6&gsrlimit=10&gsroffset=${wikiOffset}&prop=imageinfo&iiprop=url&iiurlheight=240&format=json&origin=*`;
-
-                const [iaRes, wikiRes] = await Promise.allSettled([
-                    fetch(iaUrl).then(r => r.ok ? r.json() : null),
-                    fetch(wikiUrl).then(r => r.ok ? r.json() : null)
-                ]);
-
-                if (iaRes.status === 'fulfilled' && iaRes.value?.response?.docs) {
-                    iaRes.value.response.docs.forEach(doc => {
-                        if (!doc.identifier) return;
-                        const imgUrl = `https://archive.org/services/img/${encodeURIComponent(doc.identifier)}`;
-                        if (seenScoutUrls.has(imgUrl)) return;
-                        seenScoutUrls.add(imgUrl);
-                        discovered.push({
-                            type: 'url',
-                            title: doc.title || doc.identifier,
-                            url: imgUrl,
-                            href: `https://archive.org/details/${encodeURIComponent(doc.identifier)}`,
-                            rowH: 185 + Math.floor(Math.random() * 50)
-                        });
-                    });
-                }
-
-                if (wikiRes.status === 'fulfilled' && wikiRes.value?.query?.pages) {
-                    Object.values(wikiRes.value.query.pages).forEach(page => {
-                        const info = page.imageinfo && page.imageinfo[0];
-                        if (!info || !info.thumburl) return;
-                        if (seenScoutUrls.has(info.thumburl)) return;
-                        seenScoutUrls.add(info.thumburl);
-                        discovered.push({
-                            type: 'url',
-                            title: page.title || 'Wikimedia Commons',
-                            url: info.thumburl,
-                            href: info.descriptionurl || info.url,
-                            rowH: 180 + Math.floor(Math.random() * 45)
-                        });
-                    });
-                }
-
-                const fresh = shuffle(discovered);
-                if (fresh.length > 0) {
-                    liveScoutItems = [...fresh, ...liveScoutItems].slice(0, 90);
-                    batchDeck = shuffle([...fresh, ...batchDeck]);
-
-                    if (!silent) {
-                        const filmstrip = document.getElementById('filmstrip');
-                        const frag = document.createDocumentFragment();
-                        fresh.slice(0, 6).forEach(item => frag.appendChild(createRowNode(item)));
-                        filmstrip.insertBefore(frag, filmstrip.firstChild);
-                        window.scrollTo({ top: 0, behavior: 'smooth' });
-                        showToast(`скаут принёс +${fresh.length} живых полос`);
-                    }
-                    if (statusEl) statusEl.textContent = `+${fresh.length} полос в ленте`;
-                } else {
-                    if (!silent) showToast('архивы спят — крутим улов #01');
-                    if (statusEl) statusEl.textContent = 'работает улов #01';
-                }
-            } catch (_) {
-                if (!silent) showToast('ошибка сети — крутим улов #01');
-                if (statusEl) statusEl.textContent = 'работает улов #01';
-            } finally {
-                if (btnEl) btnEl.disabled = false;
-                isScouting = false;
-            }
         }
 
         // Resize handler: keeps all tiled SVG rows & full-width GIF canvases edge-to-edge
@@ -1199,10 +1660,11 @@
             toastTimer = setTimeout(() => {
                 el.classList.remove('opacity-100');
                 el.classList.add('opacity-0');
-            }, 1800);
+            }, 2200);
         }
 
-        // Master Animation Loop: renders visible GIF tiles + continuous smooth bottom-to-top drift
+        // Master Animation Loop: renders visible GIF tiles + continuous smooth bottom-to-top drift + feed top-up
+        let lastFeedCheckTs = 0;
         function animateLoop(timestamp) {
             if (!lastFrameTs) lastFrameTs = timestamp;
             const dt = Math.min(0.1, (timestamp - lastFrameTs) / 1000);
@@ -1234,6 +1696,11 @@
                 }
             }
 
+            if (timestamp - lastFeedCheckTs > 350) {
+                lastFeedCheckTs = timestamp;
+                ensureFeedFilled();
+            }
+
             requestAnimationFrame(animateLoop);
         }
 
@@ -1259,13 +1726,9 @@
         }
 
         function initInteractions() {
-            const sentinel = document.getElementById('sentinel');
-            const observer = new IntersectionObserver((entries) => {
-                if (entries[0].isIntersecting) {
-                    appendBatch(8);
-                }
-            }, { rootMargin: '1200px' });
-            observer.observe(sentinel);
+            window.addEventListener('scroll', () => {
+                ensureFeedFilled();
+            }, { passive: true });
 
             window.addEventListener('wheel', () => {
                 manualPauseUntil = performance.now() + 260;
@@ -1289,7 +1752,10 @@
             });
 
             const overlay = document.getElementById('secretOverlay');
-            const openSecret = () => overlay.classList.remove('hidden');
+            const openSecret = () => {
+                updateScoutMetricsUI();
+                overlay.classList.remove('hidden');
+            };
             const closeSecret = () => overlay.classList.add('hidden');
 
             document.getElementById('ghostTrigger').addEventListener('click', openSecret);
@@ -1317,7 +1783,14 @@
             document.getElementById('runScoutBtn').addEventListener('click', () => {
                 const topic = document.getElementById('scoutTopicSelect').value;
                 closeSecret();
-                runLiveScout(topic, false);
+                runLiveScout(topic, false, false);
+            });
+            document.getElementById('resetSeenBtn').addEventListener('click', () => {
+                seenScoutUrls = new Set();
+                renderedUrls = new Set();
+                try { localStorage.removeItem(SEEN_STORAGE_KEY); } catch (_) {}
+                showToast('память скаута сброшена');
+                runLiveScout(null, true, true);
             });
 
             // Direct Drag & Drop of any local image or GIF straight onto the page
@@ -1333,7 +1806,7 @@
                     const node = createRowNode({
                         type: 'url',
                         url: objUrl,
-                        href: 'https://www.flickr.com/explore',
+                        href: 'https://archive.org/',
                         rowH: 195
                     });
                     filmstrip.insertBefore(node, filmstrip.firstChild);
@@ -1358,41 +1831,42 @@
                     toggleBackground();
                 } else if (e.key.toLowerCase() === 's' || e.key.toLowerCase() === 'ы') {
                     const topic = document.getElementById('scoutTopicSelect').value;
-                    runLiveScout(topic, false);
+                    runLiveScout(topic, false, false);
                 } else if (e.key.toLowerCase() === 'e' || e.key.toLowerCase() === 'у') {
                     overlay.classList.toggle('hidden');
+                    if (!overlay.classList.contains('hidden')) updateScoutMetricsUI();
                 }
             });
         }
 
-        // Start everything cleanly on window load
+        // Start cleanly: minimal 6-row opener so screen isn't blank, while ALL 7 live sources stream in immediately
         window.onload = function() {
             loadUserItems();
+            loadSeenCache();
             const initialOrder = [
                 SCOUT_DROP_01[0],   // San Francisco Oracle No. 12 (1968)
                 GIF_ITEMS[0],       // Neon Motel GIF
-                SCOUT_DROP_01[2],   // East Village Other (1969)
                 SCOUT_DROP_01[4],   // Mondo 2000 Issue 01 (1989)
-                GIF_ITEMS[1],       // Night Highway GIF
-                SCOUT_DROP_01[10],  // Heavy Metal July 1977
                 SCOUT_DROP_01[8],   // Provoke Japan
-                GIF_ITEMS[2],       // VHS Tracking GIF
-                SCOUT_DROP_01[6],   // Emigre #11
-                SCOUT_DROP_01[9],   // POPEYE City Boys
-                GIF_ITEMS[3],       // Rotorelief GIF
-                SCOUT_DROP_01[3],   // Whole Earth Catalog 1969
-                SCOUT_DROP_01[1],   // San Francisco Oracle No. 10 (1967)
-                SCOUT_DROP_01[12]   // Psychedelic Posters
+                GIF_ITEMS[1],       // Night Highway GIF
+                SCOUT_DROP_01[10]   // Heavy Metal July 1977
             ];
             const filmstrip = document.getElementById('filmstrip');
-            userItems.forEach(u => filmstrip.appendChild(createRowNode(u)));
-            initialOrder.forEach(item => filmstrip.appendChild(createRowNode(item)));
+            userItems.forEach(u => {
+                if (u.url) renderedUrls.add(u.url);
+                filmstrip.appendChild(createRowNode(u));
+            });
+            initialOrder.forEach(item => {
+                if (item.url) renderedUrls.add(item.url);
+                filmstrip.appendChild(createRowNode(item));
+            });
 
             initInteractions();
             requestAnimationFrame(animateLoop);
+            updateScoutMetricsUI();
 
-            // Quietly kick off a live scout raid in the background so endless fresh scans keep arriving
-            runLiveScout('random', true);
+            // Fire ALL 7 sources immediately in streaming mode so fresh strips arrive within ~300ms
+            runLiveScout('random', true, true);
         };
     </script>
 </body>
