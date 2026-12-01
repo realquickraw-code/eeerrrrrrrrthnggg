@@ -1,0 +1,1399 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EEERRRRRRRRTHNGGG!</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        /* Pure zero-chrome full-bleed tiled filmstrip */
+        html, body {
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+        /* Seamless tiled row links edge-to-edge */
+        a.strip-row {
+            display: block;
+            width: 100%;
+            overflow: hidden;
+            margin: 0;
+            padding: 0;
+            line-height: 0;
+            text-decoration: none;
+            cursor: pointer;
+        }
+        canvas.gif-strip {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        /* Smooth theme transition between raw white page and darkroom projector black */
+        body.mode-white {
+            background-color: #ffffff;
+            color: #111111;
+        }
+        body.mode-black {
+            background-color: #050505;
+            color: #e5e5e5;
+        }
+    </style>
+</head>
+<body class="mode-black min-h-screen transition-colors duration-300 selection:bg-white selection:text-black">
+
+    <!--
+        THE PURE FULL-BLEED TILED STREAM:
+        Zero header. Zero buttons. Zero captions. Zero margins.
+        Every row is a full-width strip tiled with copies of one image/GIF.
+        Click any strip -> jump straight to its source (Flickr, Tumblr, Archive, LinkedIn, etc.).
+        Drifts endlessly bottom-to-top on its own; wheel/touch scrolls freely anytime.
+    -->
+    <main id="filmstrip" class="w-full flex flex-col m-0 p-0 gap-0">
+        <!-- Endless full-width tiled strips injected dynamically via JS -->
+    </main>
+
+    <!-- Invisible Infinite Scroll Sentinel -->
+    <div id="sentinel" class="w-full h-32"></div>
+
+    <!--
+        GHOST TRIGGER:
+        Barely visible dot in bottom-right corner (or press E) to drop your own image/GIF + link or tweak speed.
+    -->
+    <button id="ghostTrigger" aria-label="menu"
+        class="fixed bottom-4 right-4 z-40 w-8 h-8 rounded-full flex items-center justify-center opacity-10 hover:opacity-90 focus:opacity-90 transition-opacity cursor-pointer text-xs font-mono bg-neutral-500/30 text-white backdrop-blur-xs">
+        ·
+    </button>
+
+    <!-- Minimalist Hidden Drawer (Only opens if you click the ghost dot or press E) -->
+    <div id="secretOverlay" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="w-full max-w-md bg-white text-neutral-900 rounded-lg shadow-2xl border border-neutral-200 p-5 space-y-5 font-mono text-xs">
+            <div class="flex items-center justify-between border-b border-neutral-200 pb-3">
+                <span class="font-bold tracking-tight">EEERRRRRRRRTHNGGG!</span>
+                <button id="closeSecretBtn" class="px-2 py-1 rounded hover:bg-neutral-100 cursor-pointer">✕</button>
+            </div>
+
+            <!-- Add Real Image / GIF URL + Destination Link -->
+            <form id="dropUrlForm" class="space-y-2.5">
+                <label class="block text-[11px] text-neutral-500 uppercase">Закинуть полосу (картинка/.gif + куда ведёт клик)</label>
+                <input id="urlInput" type="url" required placeholder="https://.../tile.gif (URL картинки или гифки)"
+                    class="w-full px-3 py-2 border border-neutral-300 rounded text-xs focus:outline-none focus:border-neutral-950">
+                <div class="flex gap-2">
+                    <input id="hrefInput" type="url" placeholder="https://flickr.com/... (ссылка по клику, опц.)"
+                        class="flex-1 px-3 py-2 border border-neutral-300 rounded text-xs focus:outline-none focus:border-neutral-950">
+                    <button type="submit" class="px-3.5 py-2 rounded bg-neutral-950 text-white hover:bg-neutral-700 transition-colors cursor-pointer font-bold">
+                        +
+                    </button>
+                </div>
+                <p class="text-[10px] text-neutral-400">
+                    Или просто перетащи файл картинки/гифки с компа прямо в окно браузера.
+                </p>
+            </form>
+
+            <!-- Live Web Scout (Internet Archive + Wikimedia Commons) -->
+            <div class="border-t border-neutral-200 pt-3 space-y-2">
+                <div class="flex items-center justify-between">
+                    <span class="text-[11px] text-neutral-500 uppercase">Живой скаут (Archive + Commons)</span>
+                    <span id="scoutStatus" class="text-[10px] text-neutral-400">улов #01 загружен</span>
+                </div>
+                <div class="flex gap-2">
+                    <select id="scoutTopicSelect"
+                        class="flex-1 px-2.5 py-2 border border-neutral-300 rounded text-xs bg-white focus:outline-none focus:border-neutral-950">
+                        <option value="random">случайная кроличья нора</option>
+                        <option value="oracle">60-е: Oracle / андеграунд-пресса</option>
+                        <option value="japan">Япония 70–80-е / фото / зины</option>
+                        <option value="cyber">Mondo 2000 / Emigre / синт</option>
+                        <option value="comix">Heavy Metal / комиксы / панк</option>
+                    </select>
+                    <button id="runScoutBtn" type="button"
+                        class="px-3 py-2 rounded bg-neutral-950 text-white hover:bg-neutral-700 transition-colors cursor-pointer font-bold">
+                        рыть
+                    </button>
+                </div>
+            </div>
+
+            <!-- Quiet Controls -->
+            <div class="grid grid-cols-2 gap-2 pt-1">
+                <button id="toggleDriftBtn" class="px-3 py-2.5 rounded border border-neutral-300 hover:border-neutral-950 transition-colors cursor-pointer text-left">
+                    авто-ход: <span id="driftLabel" class="font-bold">идёт</span>
+                </button>
+                <button id="cycleSpeedBtn" class="px-3 py-2.5 rounded border border-neutral-300 hover:border-neutral-950 transition-colors cursor-pointer text-left">
+                    скорость: <span id="speedLabel" class="font-bold">1x</span>
+                </button>
+                <button id="toggleBgBtn" class="px-3 py-2.5 rounded border border-neutral-300 hover:border-neutral-950 transition-colors cursor-pointer text-left col-span-2">
+                    фон: <span id="bgLabel" class="font-bold">чёрный</span>
+                </button>
+            </div>
+
+            <div class="text-[10px] text-neutral-400 border-t border-neutral-100 pt-3 space-y-1">
+                <p><span class="text-neutral-700 font-bold">Клик по полосе</span> — прыжок на первоисточник (Archive / Flickr / Tumblr / Commons)</p>
+                <p><span class="text-neutral-700 font-bold">Колесо / свайп</span> — крути куда хочешь, потом лента сама продолжит ход</p>
+                <p><span class="text-neutral-700 font-bold">Space</span> — пауза &nbsp;•&nbsp; <span class="text-neutral-700 font-bold">S</span> — новый рейд скаута &nbsp;•&nbsp; <span class="text-neutral-700 font-bold">B</span> — фон</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Subtle non-intrusive toast (only appears when you drop an image or toggle a hotkey) -->
+    <div id="toast" class="fixed bottom-4 left-4 z-40 opacity-0 pointer-events-none transition-opacity duration-300">
+        <div id="toastInner" class="px-3 py-1.5 rounded bg-neutral-950/85 text-white font-mono text-[11px]">
+            added
+        </div>
+    </div>
+
+    <script>
+        /**
+         * SCOUT DROP #01 — Real verified underground newspapers, zines, & artbooks
+         * Pulled directly from Internet Archive (Letterform Archive, Daniel D. Teoli Jr., Folkscanomy)
+         */
+        const SCOUT_DROP_01 = [
+            {
+                type: 'url',
+                title: 'The San Francisco Oracle, No. 12 (1968)',
+                url: 'https://archive.org/services/img/lfaperiodicalssforacle0001',
+                href: 'https://archive.org/details/lfaperiodicalssforacle0001',
+                rowH: 215
+            },
+            {
+                type: 'url',
+                title: 'The San Francisco Oracle, Vol. 1 No. 10 (1967)',
+                url: 'https://archive.org/services/img/SanFranciscoOracleVol.1No.10Oct.D.D.TeoliJr.A.C.1',
+                href: 'https://archive.org/details/SanFranciscoOracleVol.1No.10Oct.D.D.TeoliJr.A.C.1',
+                rowH: 205
+            },
+            {
+                type: 'url',
+                title: 'The East Village Other, Vol. 4 (1968–1969)',
+                url: 'https://archive.org/services/img/east-village-other-v-04n-19-1969',
+                href: 'https://archive.org/details/east-village-other-v-04n-19-1969',
+                rowH: 210
+            },
+            {
+                type: 'url',
+                title: 'Whole Earth Catalog (Spring 1969)',
+                url: 'https://archive.org/services/img/sim_whole-earth-catalog_whole-earth-catalog_spring-1969',
+                href: 'https://archive.org/details/sim_whole-earth-catalog_whole-earth-catalog_spring-1969',
+                rowH: 220
+            },
+            {
+                type: 'url',
+                title: 'Mondo 2000 — Issue 01 (1989)',
+                url: 'https://archive.org/services/img/Mondo.2000.Issue.01.1989',
+                href: 'https://archive.org/details/Mondo.2000.Issue.01.1989',
+                rowH: 205
+            },
+            {
+                type: 'url',
+                title: 'Mondo 2000 — Issue 16 (1996)',
+                url: 'https://archive.org/services/img/Mondo.2000.Issue.16.1996',
+                href: 'https://archive.org/details/Mondo.2000.Issue.16.1996',
+                rowH: 195
+            },
+            {
+                type: 'url',
+                title: 'Emigre Magazine #11 (Letterform Archive)',
+                url: 'https://archive.org/services/img/LFAEmigre0011',
+                href: 'https://archive.org/details/LFAEmigre0011',
+                rowH: 215
+            },
+            {
+                type: 'url',
+                title: 'Emigre Magazine #8 (Letterform Archive)',
+                url: 'https://archive.org/services/img/LFAEmigre0008',
+                href: 'https://archive.org/details/LFAEmigre0008',
+                rowH: 205
+            },
+            {
+                type: 'url',
+                title: 'Provoke: Between Protest and Performance (Japan)',
+                url: 'https://archive.org/services/img/provokebetweenpr0000unse',
+                href: 'https://archive.org/details/provokebetweenpr0000unse',
+                rowH: 225
+            },
+            {
+                type: 'url',
+                title: 'POPEYE — Magazine for City Boys (1981–2023)',
+                url: 'https://archive.org/services/img/popeye-archive',
+                href: 'https://archive.org/details/popeye-archive',
+                rowH: 210
+            },
+            {
+                type: 'url',
+                title: 'Heavy Metal — Vol. 1 No. 4 (July 1977)',
+                url: 'https://archive.org/services/img/heavy-metal-v-01-04-july-1977',
+                href: 'https://archive.org/details/heavy-metal-v-01-04-july-1977',
+                rowH: 215
+            },
+            {
+                type: 'url',
+                title: 'Heavy Metal — Vol. 1 No. 5 (August 1977)',
+                url: 'https://archive.org/services/img/heavy-metal-v-01-05-august-1977',
+                href: 'https://archive.org/details/heavy-metal-v-01-05-august-1977',
+                rowH: 205
+            },
+            {
+                type: 'url',
+                title: 'High Art: A History of the Psychedelic Poster',
+                url: 'https://archive.org/services/img/higharthistoryof0000owen',
+                href: 'https://archive.org/details/higharthistoryof0000owen',
+                rowH: 220
+            },
+            {
+                type: 'url',
+                title: 'Rebel Visions: Underground Comix 1963–1975',
+                url: 'https://archive.org/services/img/rebelvisionsunde0000rose',
+                href: 'https://archive.org/details/rebelvisionsunde0000rose',
+                rowH: 210
+            }
+        ];
+
+        // Scout search presets for live browser raids (Internet Archive + Wikimedia Commons)
+        const SCOUT_PRESETS = {
+            random: {
+                ia: '(collection:letterformarchive OR collection:folkscanomy_art OR subject:"underground newspapers" OR subject:"zines") AND mediatype:texts',
+                wiki: 'filetype:bitmap (poster 1968 OR neon sign night OR psychedelic OR vintage magazine)'
+            },
+            oracle: {
+                ia: '(subject:"underground newspapers" OR subject:"counterculture" OR title:"oracle" OR title:"village other") AND mediatype:texts',
+                wiki: 'filetype:bitmap ("San Francisco" 1967 OR "Haight-Ashbury" OR hippie poster 1968)'
+            },
+            japan: {
+                ia: '(subject:"japanese" AND (subject:"photography" OR subject:"magazine" OR subject:"graphic design")) AND mediatype:texts',
+                wiki: 'filetype:bitmap (Tokyo neon 1970s OR Tokyo street 1980s OR Shinjuku night)'
+            },
+            cyber: {
+                ia: '(title:"Mondo 2000" OR title:"Emigre" OR title:"Whole Earth" OR subject:"synthesizers") AND mediatype:texts',
+                wiki: 'filetype:bitmap (analog synthesizer OR vintage computer 1980s OR oscilloscope)'
+            },
+            comix: {
+                ia: '(subject:"underground comix" OR subject:"punk" OR subject:"zine" OR title:"Heavy Metal") AND mediatype:texts',
+                wiki: 'filetype:bitmap (punk flyer OR vintage comic cover OR xerox zine)'
+            }
+        };
+
+        /**
+         * STATIC VISUAL ARTIFACTS (Inline SVG scans, print ephemera, raw photography vibes)
+         * Used as both aesthetic strips and instant fallbacks if any archive thumbnail fails to load.
+         */
+        const STATIC_ITEMS = [
+            {
+                type: 'svg',
+                rowH: 210,
+                aspect: 800 / 580,
+                href: 'https://archive.org/details/san-francisco-oracle',
+                content: `
+                    <svg viewBox="0 0 800 580" preserveAspectRatio="xMidYMid slice" class="block shrink-0" xmlns="http://www.w3.org/2000/svg">
+                        <rect width="800" height="580" fill="#f3ebd7"/>
+                        <circle cx="400" cy="340" r="320" fill="#d94e2a"/>
+                        <circle cx="400" cy="340" r="268" fill="#e89a25"/>
+                        <circle cx="400" cy="340" r="218" fill="#2c4a7c"/>
+                        <circle cx="400" cy="340" r="168" fill="#b92b5d"/>
+                        <circle cx="400" cy="340" r="118" fill="#f3ebd7"/>
+                        <circle cx="400" cy="340" r="66" fill="#1d1a16"/>
+                        <g stroke="#f3ebd7" stroke-width="4" opacity="0.85">
+                            <line x1="400" y1="20" x2="400" y2="220"/>
+                            <line x1="160" y1="110" x2="310" y2="255"/>
+                            <line x1="640" y1="110" x2="490" y2="255"/>
+                            <line x1="80" y1="340" x2="270" y2="340"/>
+                            <line x1="530" y1="340" x2="720" y2="340"/>
+                        </g>
+                        <rect x="30" y="28" width="740" height="82" fill="#1d1a16"/>
+                        <text x="400" y="84" text-anchor="middle" fill="#f3ebd7" font-family="Georgia, serif" font-size="48" font-weight="bold" letter-spacing="8">THE SAN FRANCISCO ORACLE</text>
+                        <text x="52" y="135" fill="#1d1a16" font-family="monospace" font-size="14" font-weight="bold">VOL. 1  NO. 7  •  HAIGHT-ASHBURY  •  1967</text>
+                        <line x1="0" y1="290" x2="800" y2="290" stroke="#1d1a16" stroke-width="1" opacity="0.2"/>
+                    </svg>
+                `
+            },
+            {
+                type: 'svg',
+                rowH: 185,
+                aspect: 800 / 540,
+                href: 'https://www.flickr.com/groups/35mm/',
+                content: `
+                    <svg viewBox="0 0 800 540" preserveAspectRatio="xMidYMid slice" class="block shrink-0" xmlns="http://www.w3.org/2000/svg">
+                        <rect width="800" height="540" fill="#111111"/>
+                        <g fill="#e5e5e5" opacity="0.85">
+                            <rect x="30" y="18" width="22" height="14" rx="2"/><rect x="85" y="18" width="22" height="14" rx="2"/>
+                            <rect x="140" y="18" width="22" height="14" rx="2"/><rect x="195" y="18" width="22" height="14" rx="2"/>
+                            <rect x="250" y="18" width="22" height="14" rx="2"/><rect x="305" y="18" width="22" height="14" rx="2"/>
+                            <rect x="360" y="18" width="22" height="14" rx="2"/><rect x="415" y="18" width="22" height="14" rx="2"/>
+                            <rect x="470" y="18" width="22" height="14" rx="2"/><rect x="525" y="18" width="22" height="14" rx="2"/>
+                            <rect x="580" y="18" width="22" height="14" rx="2"/><rect x="635" y="18" width="22" height="14" rx="2"/>
+                            <rect x="690" y="18" width="22" height="14" rx="2"/><rect x="745" y="18" width="22" height="14" rx="2"/>
+                            <rect x="30" y="508" width="22" height="14" rx="2"/><rect x="85" y="508" width="22" height="14" rx="2"/>
+                            <rect x="140" y="508" width="22" height="14" rx="2"/><rect x="195" y="508" width="22" height="14" rx="2"/>
+                            <rect x="250" y="508" width="22" height="14" rx="2"/><rect x="305" y="508" width="22" height="14" rx="2"/>
+                            <rect x="360" y="508" width="22" height="14" rx="2"/><rect x="415" y="508" width="22" height="14" rx="2"/>
+                            <rect x="470" y="508" width="22" height="14" rx="2"/><rect x="525" y="508" width="22" height="14" rx="2"/>
+                            <rect x="580" y="508" width="22" height="14" rx="2"/><rect x="635" y="508" width="22" height="14" rx="2"/>
+                            <rect x="690" y="508" width="22" height="14" rx="2"/><rect x="745" y="508" width="22" height="14" rx="2"/>
+                        </g>
+                        <text x="34" y="54" fill="#d49b35" font-family="monospace" font-size="11">KODAK 5219 500T   24A</text>
+                        <text x="418" y="54" fill="#d49b35" font-family="monospace" font-size="11">KODAK 5219 500T   25A</text>
+                        <rect x="32" y="66" width="354" height="190" fill="#230b33"/>
+                        <circle cx="290" cy="120" r="32" fill="#ffe600" opacity="0.9"/>
+                        <rect x="60" y="180" width="290" height="55" fill="#ff007f" opacity="0.7"/>
+                        <rect x="414" y="66" width="354" height="190" fill="#0d1b2a"/>
+                        <rect x="450" y="110" width="120" height="146" fill="#050814"/>
+                        <rect x="466" y="130" width="24" height="18" fill="#00f5d4"/>
+                        <rect x="504" y="130" width="24" height="18" fill="#ff007f"/>
+                        <rect x="32" y="278" width="354" height="190" fill="#18122b"/>
+                        <polygon points="32,468 200,320 386,468" fill="#ff006e" opacity="0.65"/>
+                        <line x1="32" y1="380" x2="386" y2="380" stroke="#00f5d4" stroke-width="3"/>
+                        <rect x="414" y="278" width="354" height="190" fill="#0e0e12"/>
+                        <circle cx="590" cy="373" r="68" fill="#ff0055" opacity="0.9"/>
+                        <rect x="440" y="395" width="300" height="12" fill="#00e5ff"/>
+                        <rect x="406" y="270" width="370" height="206" fill="none" stroke="#ff2a2a" stroke-width="5" stroke-dasharray="14 6"/>
+                    </svg>
+                `
+            },
+            {
+                type: 'svg',
+                rowH: 175,
+                aspect: 800 / 540,
+                href: 'https://www.tumblr.com/tagged/matchbook',
+                content: `
+                    <svg viewBox="0 0 800 540" preserveAspectRatio="xMidYMid slice" class="block shrink-0" xmlns="http://www.w3.org/2000/svg">
+                        <rect width="800" height="540" fill="#eae6dc"/>
+                        <rect x="125" y="85" width="540" height="356" fill="#154784"/>
+                        <rect x="148" y="108" width="494" height="310" fill="#f7f4eb"/>
+                        <rect x="162" y="122" width="466" height="282" fill="none" stroke="#c92a2a" stroke-width="6"/>
+                        <rect x="195" y="146" width="400" height="44" fill="#154784"/>
+                        <text x="395" y="176" text-anchor="middle" fill="#f7f4eb" font-family="Inter, sans-serif" font-size="24" font-weight="900" letter-spacing="4">OHIO BLUE TIP</text>
+                        <text x="395" y="264" text-anchor="middle" fill="#c92a2a" font-family="Georgia, serif" font-size="56" font-weight="bold">MATCHES</text>
+                        <line x1="210" y1="286" x2="580" y2="286" stroke="#154784" stroke-width="3"/>
+                        <text x="395" y="324" text-anchor="middle" fill="#154784" font-family="monospace" font-size="16" font-weight="bold" letter-spacing="3">PATERSON, NEW JERSEY</text>
+                    </svg>
+                `
+            },
+            {
+                type: 'svg',
+                rowH: 250,
+                aspect: 700 / 840,
+                href: 'https://www.flickr.com/groups/tokyo_street/',
+                content: `
+                    <svg viewBox="0 0 700 840" preserveAspectRatio="xMidYMid slice" class="block shrink-0" xmlns="http://www.w3.org/2000/svg">
+                        <rect width="700" height="840" fill="#141414"/>
+                        <rect x="36" y="36" width="628" height="768" fill="#f2f1ed"/>
+                        <polygon points="36,36 440,36 180,804 36,804" fill="#0d0d0d"/>
+                        <circle cx="470" cy="430" r="150" fill="#0d0d0d"/>
+                        <circle cx="470" cy="430" r="62" fill="#f2f1ed"/>
+                        <rect x="520" y="72" width="108" height="108" fill="#d62828"/>
+                        <rect x="530" y="82" width="88" height="88" fill="none" stroke="#f2f1ed" stroke-width="3"/>
+                        <text x="574" y="136" text-anchor="middle" fill="#f2f1ed" font-family="monospace" font-size="28" font-weight="bold">NO.2</text>
+                        <text x="68" y="130" fill="#f2f1ed" font-family="Inter, sans-serif" font-size="56" font-weight="900" letter-spacing="-2">PROVOKE</text>
+                        <text x="70" y="164" fill="#a3a3a3" font-family="monospace" font-size="15">TOKYO • 1969 • ARE-BURE-BOKE</text>
+                    </svg>
+                `
+            },
+            {
+                type: 'svg',
+                rowH: 170,
+                aspect: 800 / 540,
+                href: 'https://www.tumblr.com/tagged/brutalism',
+                content: `
+                    <svg viewBox="0 0 800 540" preserveAspectRatio="xMidYMid slice" class="block shrink-0" xmlns="http://www.w3.org/2000/svg">
+                        <rect width="800" height="540" fill="#d4d4d0"/>
+                        <g fill="#262626">
+                            <rect x="60" y="60" width="680" height="22"/>
+                            <rect x="60" y="150" width="680" height="22"/>
+                            <rect x="60" y="240" width="680" height="22"/>
+                            <rect x="60" y="330" width="680" height="22"/>
+                            <rect x="60" y="420" width="680" height="22"/>
+                        </g>
+                        <g fill="#171717">
+                            <rect x="90" y="92" width="110" height="48"/><rect x="230" y="92" width="110" height="48"/>
+                            <rect x="370" y="92" width="110" height="48"/><rect x="510" y="92" width="110" height="48"/>
+                            <rect x="90" y="182" width="110" height="48"/><rect x="230" y="182" width="110" height="48"/>
+                            <rect x="370" y="182" width="110" height="48"/><rect x="510" y="182" width="110" height="48"/>
+                            <rect x="90" y="272" width="110" height="48"/><rect x="230" y="272" width="110" height="48"/>
+                            <rect x="370" y="272" width="110" height="48"/><rect x="510" y="272" width="110" height="48"/>
+                            <rect x="90" y="362" width="110" height="48"/><rect x="230" y="362" width="110" height="48"/>
+                            <rect x="370" y="362" width="110" height="48"/><rect x="510" y="362" width="110" height="48"/>
+                        </g>
+                        <polygon points="480,0 800,0 800,540 240,540" fill="#000000" opacity="0.4"/>
+                    </svg>
+                `
+            },
+            {
+                type: 'svg',
+                rowH: 195,
+                aspect: 800 / 540,
+                href: 'https://www.tumblr.com/tagged/analog%20synth',
+                content: `
+                    <svg viewBox="0 0 800 540" preserveAspectRatio="xMidYMid slice" class="block shrink-0" xmlns="http://www.w3.org/2000/svg">
+                        <rect width="800" height="540" fill="#f4f1e6"/>
+                        <rect x="36" y="36" width="728" height="468" fill="none" stroke="#1e293b" stroke-width="3"/>
+                        <line x1="36" y1="96" x2="764" y2="96" stroke="#1e293b" stroke-width="2"/>
+                        <text x="56" y="74" fill="#1e293b" font-family="monospace" font-size="22" font-weight="bold">ARP 2600 — PATCH SHEET #14</text>
+                        <g stroke="#1e293b" stroke-width="2" fill="none">
+                            <rect x="64" y="128" width="190" height="290"/>
+                            <rect x="284" y="128" width="210" height="290"/>
+                            <rect x="524" y="128" width="210" height="290"/>
+                            <line x1="110" y1="160" x2="110" y2="330"/><line x1="160" y1="160" x2="160" y2="330"/><line x1="210" y1="160" x2="210" y2="330"/>
+                            <line x1="340" y1="160" x2="340" y2="330"/><line x1="390" y1="160" x2="390" y2="330"/><line x1="440" y1="160" x2="440" y2="330"/>
+                            <line x1="580" y1="160" x2="580" y2="330"/><line x1="630" y1="160" x2="630" y2="330"/><line x1="680" y1="160" x2="680" y2="330"/>
+                        </g>
+                        <g fill="#1e293b">
+                            <rect x="98" y="210" width="24" height="10"/><rect x="148" y="275" width="24" height="10"/><rect x="198" y="185" width="24" height="10"/>
+                            <rect x="328" y="195" width="24" height="10"/><rect x="378" y="245" width="24" height="10"/><rect x="428" y="300" width="24" height="10"/>
+                            <rect x="568" y="260" width="24" height="10"/><rect x="618" y="175" width="24" height="10"/><rect x="668" y="220" width="24" height="10"/>
+                        </g>
+                        <path d="M 110 385 C 110 475, 340 475, 340 385" fill="none" stroke="#dc2626" stroke-width="5"/>
+                        <path d="M 390 385 C 390 455, 630 455, 630 385" fill="none" stroke="#2563eb" stroke-width="5"/>
+                        <g fill="#f4f1e6" stroke="#1e293b" stroke-width="3">
+                            <circle cx="110" cy="385" r="9"/><circle cx="340" cy="385" r="9"/>
+                            <circle cx="390" cy="385" r="9"/><circle cx="630" cy="385" r="9"/>
+                        </g>
+                    </svg>
+                `
+            },
+            {
+                type: 'svg',
+                rowH: 230,
+                aspect: 700 / 860,
+                href: 'https://archive.org/details/letterformarchive',
+                content: `
+                    <svg viewBox="0 0 700 860" preserveAspectRatio="xMidYMid slice" class="block shrink-0" xmlns="http://www.w3.org/2000/svg">
+                        <rect width="700" height="860" fill="#f7f5ee"/>
+                        <path d="M 90 660 A 260 260 0 0 1 610 660 Z" fill="#111111"/>
+                        <path d="M 180 660 A 170 170 0 0 1 520 660 Z" fill="#e63946"/>
+                        <path d="M 270 660 A 80 80 0 0 1 430 660 Z" fill="#f4a261"/>
+                        <rect x="54" y="64" width="592" height="4" fill="#111111"/>
+                        <text x="54" y="130" fill="#111111" font-family="Inter, sans-serif" font-size="48" font-weight="900" letter-spacing="-1">MUSICA VIVA</text>
+                        <text x="54" y="182" fill="#111111" font-family="Inter, sans-serif" font-size="48" font-weight="900" letter-spacing="-1">ZÜRICH 1964</text>
+                        <text x="54" y="790" fill="#111111" font-family="monospace" font-size="14">DONNERSTAG, 14. MAI  •  TONHALLE</text>
+                    </svg>
+                `
+            },
+            {
+                type: 'svg',
+                rowH: 185,
+                aspect: 800 / 540,
+                href: 'https://digitalcollections.nypl.org/',
+                content: `
+                    <svg viewBox="0 0 800 540" preserveAspectRatio="xMidYMid slice" class="block shrink-0" xmlns="http://www.w3.org/2000/svg">
+                        <rect width="800" height="540" fill="#f0e7d5"/>
+                        <rect x="32" y="32" width="736" height="476" fill="none" stroke="#18181b" stroke-width="6"/>
+                        <rect x="56" y="56" width="688" height="110" fill="#18181b"/>
+                        <text x="400" y="130" text-anchor="middle" fill="#facc15" font-family="Inter, sans-serif" font-size="56" font-weight="900" letter-spacing="3">THE EAST VILLAGE OTHER</text>
+                        <circle cx="220" cy="330" r="110" fill="#ec4899"/>
+                        <rect x="370" y="220" width="350" height="220" fill="#18181b"/>
+                        <text x="545" y="320" text-anchor="middle" fill="#f0e7d5" font-family="monospace" font-size="24" font-weight="bold">NEW YORK CITY</text>
+                        <text x="545" y="362" text-anchor="middle" fill="#facc15" font-family="monospace" font-size="18">ISSUE #14 • 1966</text>
+                    </svg>
+                `
+            },
+            {
+                type: 'svg',
+                rowH: 180,
+                aspect: 800 / 540,
+                href: 'https://www.cinematheque.fr/',
+                content: `
+                    <svg viewBox="0 0 800 540" preserveAspectRatio="xMidYMid slice" class="block shrink-0" xmlns="http://www.w3.org/2000/svg">
+                        <rect width="800" height="540" fill="#fafaf9"/>
+                        <rect x="44" y="44" width="712" height="452" fill="#1d4ed8"/>
+                        <rect x="74" y="74" width="652" height="392" fill="#fafaf9"/>
+                        <text x="110" y="160" fill="#1d4ed8" font-family="Inter, sans-serif" font-size="44" font-weight="900">CINÉMATHÈQUE</text>
+                        <text x="110" y="212" fill="#dc2626" font-family="Inter, sans-serif" font-size="44" font-weight="900">FRANÇAISE — 1968</text>
+                        <line x1="110" y1="246" x2="690" y2="246" stroke="#111827" stroke-width="4"/>
+                        <text x="110" y="302" fill="#111827" font-family="monospace" font-size="19">20H30 • SALLE PALAIS DE CHAILLOT</text>
+                        <text x="110" y="342" fill="#111827" font-family="monospace" font-size="19">PROJECTION 35MM / VERSION ORIGINALE</text>
+                    </svg>
+                `
+            },
+            {
+                type: 'svg',
+                rowH: 175,
+                aspect: 1,
+                href: 'https://www.linkedin.com/',
+                content: `
+                    <svg viewBox="0 0 600 600" preserveAspectRatio="xMidYMid slice" class="block shrink-0" xmlns="http://www.w3.org/2000/svg">
+                        <rect width="600" height="600" fill="#ff3b00"/>
+                        <rect x="60" y="60" width="480" height="480" fill="#111111"/>
+                        <circle cx="300" cy="300" r="190" fill="#f5f5f0"/>
+                        <rect x="110" y="275" width="380" height="50" fill="#ff3b00"/>
+                        <circle cx="300" cy="300" r="36" fill="#111111"/>
+                    </svg>
+                `
+            }
+        ];
+
+        /**
+         * LOOPING LO-FI "GIF" GENERATORS (Tiled horizontally across 100vw, choppy retro 4–12 FPS)
+         */
+        const GIF_ITEMS = [
+            { type: 'gif', gifId: 'neonMotel', w: 500, h: 330, rowH: 190, fps: 6, href: 'https://www.flickr.com/groups/neon/' },
+            { type: 'gif', gifId: 'nightHighway', w: 560, h: 315, rowH: 180, fps: 10, href: 'https://www.tumblr.com/tagged/night%20drive%20gif' },
+            { type: 'gif', gifId: 'vhsTracking', w: 480, h: 360, rowH: 195, fps: 8, href: 'https://www.tumblr.com/tagged/vhs%20gif' },
+            { type: 'gif', gifId: 'rotorelief', w: 440, h: 440, rowH: 205, fps: 12, href: 'https://www.tumblr.com/tagged/op%20art' },
+            { type: 'gif', gifId: 'ditherSunset', w: 520, h: 340, rowH: 185, fps: 7, href: 'https://www.flickr.com/explore' },
+            { type: 'gif', gifId: 'cassetteLoop', w: 500, h: 310, rowH: 175, fps: 8, href: 'https://www.flickr.com/groups/cassette/' },
+            { type: 'gif', gifId: 'nightWindows', w: 420, h: 520, rowH: 235, fps: 4, href: 'https://www.tumblr.com/tagged/night%20windows' },
+            { type: 'gif', gifId: 'xeroxEye', w: 460, h: 320, rowH: 180, fps: 5, href: 'https://www.tumblr.com/tagged/zine' }
+        ];
+
+        // Renderers for each choppy retro looping GIF
+        const GIF_RENDERERS = {
+            // 1. Flickering pink/cyan Motel Vacancy neon sign in dark rain
+            neonMotel(ctx, w, h, frame) {
+                ctx.fillStyle = '#090612';
+                ctx.fillRect(0, 0, w, h);
+
+                ctx.strokeStyle = 'rgba(180, 210, 255, 0.16)';
+                ctx.lineWidth = 1;
+                for (let i = 0; i < 42; i++) {
+                    const rx = ((i * 73 + frame * 17) % (w + 40)) - 20;
+                    const ry = ((i * 41 + frame * 55) % h);
+                    ctx.beginPath();
+                    ctx.moveTo(rx, ry);
+                    ctx.lineTo(rx - 4, ry + 18);
+                    ctx.stroke();
+                }
+
+                const flicker = (frame % 11 === 0 || frame % 17 === 0);
+                const noOn = (frame % 6 < 3);
+
+                ctx.strokeStyle = flicker ? '#3b152a' : '#ff1e7a';
+                ctx.lineWidth = 4;
+                ctx.strokeRect(52, 48, w - 104, h - 96);
+
+                ctx.font = '900 72px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                if (!flicker) {
+                    ctx.shadowColor = '#ff1e7a';
+                    ctx.shadowBlur = 22;
+                    ctx.fillStyle = '#ff66a8';
+                } else {
+                    ctx.shadowBlur = 0;
+                    ctx.fillStyle = '#4a1830';
+                }
+                ctx.fillText('MOTEL', w / 2, h / 2 - 22);
+
+                ctx.font = '700 28px "JetBrains Mono", monospace';
+                ctx.shadowColor = '#00f0ff';
+                ctx.shadowBlur = noOn ? 16 : 0;
+                ctx.fillStyle = noOn ? '#7cf7ff' : '#123036';
+                ctx.fillText('NO', w / 2 - 86, h / 2 + 52);
+
+                ctx.shadowBlur = 16;
+                ctx.fillStyle = '#7cf7ff';
+                ctx.fillText('VACANCY', w / 2 + 24, h / 2 + 52);
+                ctx.shadowBlur = 0;
+
+                ctx.fillStyle = 'rgba(0,0,0,0.22)';
+                for (let y = 0; y < h; y += 4) ctx.fillRect(0, y, w, 1);
+            },
+
+            // 2. Lost Highway / Drive endless night road
+            nightHighway(ctx, w, h, frame) {
+                const horizon = h * 0.44;
+                ctx.fillStyle = '#05050a';
+                ctx.fillRect(0, 0, w, horizon);
+
+                const grad = ctx.createLinearGradient(0, horizon - 50, 0, horizon + 10);
+                grad.addColorStop(0, 'rgba(5,5,10,0)');
+                grad.addColorStop(1, 'rgba(180,20,70,0.35)');
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, horizon - 50, w, 60);
+
+                ctx.fillStyle = '#0c0c10';
+                ctx.fillRect(0, horizon, w, h - horizon);
+
+                ctx.strokeStyle = '#333344';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(w * 0.47, horizon);
+                ctx.lineTo(0, h);
+                ctx.moveTo(w * 0.53, horizon);
+                ctx.lineTo(w, h);
+                ctx.stroke();
+
+                const phase = (frame % 8) / 8;
+                for (let i = 0; i < 7; i++) {
+                    const t1 = Math.pow((i + phase) / 7, 2.3);
+                    const t2 = Math.pow((i + phase + 0.45) / 7, 2.3);
+                    const y1 = horizon + t1 * (h - horizon);
+                    const y2 = horizon + Math.min(1, t2) * (h - horizon);
+                    const width1 = 2 + t1 * 14;
+                    const width2 = 2 + Math.min(1, t2) * 14;
+
+                    ctx.fillStyle = '#facc15';
+                    ctx.beginPath();
+                    ctx.moveTo(w / 2 - width1 / 2, y1);
+                    ctx.lineTo(w / 2 + width1 / 2, y1);
+                    ctx.lineTo(w / 2 + width2 / 2, y2);
+                    ctx.lineTo(w / 2 - width2 / 2, y2);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+
+                const sway = Math.sin(frame * 0.35) * 6;
+                ctx.fillStyle = '#ff1744';
+                ctx.shadowColor = '#ff1744';
+                ctx.shadowBlur = 14;
+                ctx.fillRect(w * 0.485 + sway, horizon + 6, 6, 4);
+                ctx.fillRect(w * 0.505 + sway, horizon + 6, 6, 4);
+                ctx.shadowBlur = 0;
+
+                ctx.fillStyle = 'rgba(255,255,255,0.06)';
+                for (let i = 0; i < 60; i++) {
+                    ctx.fillRect((i * 97 + frame * 31) % w, (i * 53 + frame * 19) % h, 2, 2);
+                }
+            },
+
+            // 3. 1994 VHS Camcorder static + rolling tracking glitch
+            vhsTracking(ctx, w, h, frame) {
+                ctx.fillStyle = '#121830';
+                ctx.fillRect(0, 0, w, h);
+
+                for (let y = 0; y < h; y += 6) {
+                    const rowShift = ((y * 13 + frame * 29) % 100);
+                    if (rowShift < 24) {
+                        ctx.fillStyle = `rgba(255,255,255,${0.05 + (rowShift % 10) * 0.015})`;
+                        ctx.fillRect(0, y, w, 3);
+                    }
+                }
+
+                const barY = (frame * 26) % (h + 60) - 30;
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+                ctx.fillRect(0, barY, w, 18);
+                ctx.fillStyle = 'rgba(255, 0, 128, 0.35)';
+                ctx.fillRect(0, barY + 18, w, 6);
+                ctx.fillStyle = 'rgba(0, 255, 255, 0.35)';
+                ctx.fillRect(0, barY - 5, w, 5);
+
+                ctx.font = '700 26px "JetBrains Mono", monospace';
+                ctx.fillStyle = '#f8fafc';
+                ctx.fillText('PLAY ►', 32, 54);
+                ctx.fillText('SP', w - 76, 54);
+
+                const sec = String((12 + Math.floor(frame / 8)) % 60).padStart(2, '0');
+                ctx.fillText(`03:41:${sec}`, 32, h - 62);
+                ctx.fillText('NOV 30 1994', 32, h - 28);
+
+                ctx.fillStyle = 'rgba(0,0,0,0.28)';
+                for (let y = 0; y < h; y += 4) ctx.fillRect(0, y, w, 2);
+            },
+
+            // 4. Hypnotic Duchamp Rotorelief / Op-Art spinning discs
+            rotorelief(ctx, w, h, frame) {
+                ctx.fillStyle = '#f4f2ea';
+                ctx.fillRect(0, 0, w, h);
+
+                const cx = w / 2;
+                const cy = h / 2;
+                const angle = frame * 0.22;
+
+                ctx.save();
+                ctx.translate(cx, cy);
+                ctx.rotate(angle);
+
+                ctx.fillStyle = '#111111';
+                ctx.beginPath();
+                ctx.arc(0, 0, 196, 0, Math.PI * 2);
+                ctx.fill();
+
+                const colors = ['#f4f2ea', '#111111', '#e11d48', '#f4f2ea', '#111111', '#f4f2ea', '#111111'];
+                let radius = 176;
+                let offset = 0;
+                for (let i = 0; i < colors.length; i++) {
+                    ctx.fillStyle = colors[i];
+                    ctx.beginPath();
+                    ctx.arc(offset, 0, radius, 0, Math.PI * 2);
+                    ctx.fill();
+                    radius -= 24;
+                    offset += 7;
+                }
+                ctx.restore();
+            },
+
+            // 5. Shimmering low-color dithered net-art sunset ocean
+            ditherSunset(ctx, w, h, frame) {
+                const horizon = Math.floor(h * 0.54);
+                const bands = ['#16092b', '#2e104d', '#5c1866', '#9d1d6b', '#d93259', '#f56a3f', '#f7b23b'];
+                const bandH = Math.ceil(horizon / bands.length);
+                bands.forEach((col, i) => {
+                    ctx.fillStyle = col;
+                    ctx.fillRect(0, i * bandH, w, bandH + 1);
+                });
+
+                ctx.fillStyle = '#ffe566';
+                ctx.beginPath();
+                ctx.arc(w / 2, horizon - 14, 78, 0, Math.PI * 2);
+                ctx.fill();
+
+                for (let i = 0; i < 6; i++) {
+                    ctx.fillStyle = bands[Math.min(bands.length - 1, 3 + Math.floor(i / 2))];
+                    const sy = horizon - 40 + i * 11;
+                    ctx.fillRect(w / 2 - 84, sy, 168, 2 + i * 0.8);
+                }
+
+                ctx.fillStyle = '#0e0720';
+                ctx.fillRect(0, horizon, w, h - horizon);
+
+                for (let y = horizon + 4; y < h; y += 6) {
+                    const depth = (y - horizon) / (h - horizon);
+                    const spread = (1 - depth * 0.72) * 160;
+                    const jitter = Math.sin(y * 0.35 + frame * 1.1) * (12 + depth * 22);
+                    const barW = Math.max(14, spread + Math.cos(y * 0.2 - frame) * 18);
+                    ctx.fillStyle = depth < 0.35 ? '#ffe566' : (depth < 0.7 ? '#f56a3f' : '#d93259');
+                    ctx.fillRect(w / 2 - barW / 2 + jitter, y, barW, 3);
+                }
+            },
+
+            // 6. Dark spinning C-60 Chrome Cassette Tape reels
+            cassetteLoop(ctx, w, h, frame) {
+                ctx.fillStyle = '#0a0a0c';
+                ctx.fillRect(0, 0, w, h);
+
+                ctx.fillStyle = '#18181c';
+                ctx.strokeStyle = '#33333b';
+                ctx.lineWidth = 3;
+                ctx.fillRect(46, 36, w - 92, h - 72);
+                ctx.strokeRect(46, 36, w - 92, h - 72);
+
+                ctx.fillStyle = '#e7e5e0';
+                ctx.fillRect(72, 60, w - 144, 134);
+                ctx.fillStyle = '#dc2626';
+                ctx.fillRect(72, 60, w - 144, 32);
+
+                ctx.fillStyle = '#ffffff';
+                ctx.font = '700 14px "JetBrains Mono", monospace';
+                ctx.fillText('TYPE II CHROME  •  SIDE A  •  60', 88, 81);
+
+                ctx.fillStyle = '#121216';
+                ctx.fillRect(114, 108, w - 228, 66);
+
+                const drawReel = (cx, cy, ang) => {
+                    ctx.save();
+                    ctx.translate(cx, cy);
+                    ctx.rotate(ang);
+                    ctx.fillStyle = '#f5f5f4';
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 22, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = '#121216';
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 12, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = '#f5f5f4';
+                    for (let i = 0; i < 3; i++) {
+                        ctx.rotate((Math.PI * 2) / 3);
+                        ctx.fillRect(-2, -13, 4, 6);
+                    }
+                    ctx.restore();
+                };
+
+                drawReel(166, 141, -frame * 0.4);
+                drawReel(w - 166, 141, -frame * 0.4);
+
+                const bars = 12;
+                const level = 4 + ((frame * 5) % 8);
+                for (let i = 0; i < bars; i++) {
+                    ctx.fillStyle = i < level ? (i > 9 ? '#ef4444' : '#22c55e') : '#27272a';
+                    ctx.fillRect(110 + i * 24, h - 78, 16, 8);
+                }
+            },
+
+            // 7. Night apartment windows blinking randomly (pure lo-fi stillness)
+            nightWindows(ctx, w, h, frame) {
+                ctx.fillStyle = '#07090f';
+                ctx.fillRect(0, 0, w, h);
+
+                ctx.fillStyle = '#10131c';
+                ctx.fillRect(36, 28, w - 72, h - 28);
+
+                const cols = 6;
+                const rows = 8;
+                const padX = 56;
+                const padY = 52;
+                const gapX = (w - padX * 2) / cols;
+                const gapY = (h - padY - 24) / rows;
+
+                for (let r = 0; r < rows; r++) {
+                    for (let c = 0; c < cols; c++) {
+                        const seed = (r * 11 + c * 7) % 13;
+                        const active = ((seed + Math.floor(frame / 3)) % 5 === 0) || (seed === 2) || (seed === 9);
+                        const x = padX + c * gapX + 6;
+                        const y = padY + r * gapY + 6;
+                        const ww = gapX - 16;
+                        const wh = gapY - 18;
+
+                        ctx.fillStyle = active
+                            ? (seed === 2 ? '#38bdf8' : (seed === 9 ? '#fb7185' : '#fde68a'))
+                            : '#181c28';
+                        ctx.fillRect(x, y, ww, wh);
+                    }
+                }
+            },
+
+            // 8. Grainy B&W Xerox Blinking Eye
+            xeroxEye(ctx, w, h, frame) {
+                ctx.fillStyle = '#eceae2';
+                ctx.fillRect(0, 0, w, h);
+
+                ctx.fillStyle = '#181818';
+                for (let i = 0; i < 140; i++) {
+                    const x = (i * 83 + (frame % 2) * 3) % w;
+                    const y = (i * 47) % h;
+                    ctx.fillRect(x, y, 2, 2);
+                }
+
+                const blinkCycle = frame % 14;
+                let openness = 1;
+                if (blinkCycle === 11 || blinkCycle === 13) openness = 0.35;
+                if (blinkCycle === 12) openness = 0.04;
+
+                const cx = w / 2;
+                const cy = h / 2;
+                const rx = 148;
+                const ry = 76 * openness;
+
+                ctx.strokeStyle = '#111111';
+                ctx.lineWidth = 10;
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.moveTo(cx - rx, cy);
+                ctx.quadraticCurveTo(cx, cy - ry * 1.9, cx + rx, cy);
+                ctx.quadraticCurveTo(cx, cy + ry * 1.9, cx - rx, cy);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                if (openness > 0.1) {
+                    ctx.save();
+                    ctx.clip();
+                    const lookX = Math.sin(Math.floor(frame / 4)) * 24;
+                    ctx.fillStyle = '#111111';
+                    ctx.beginPath();
+                    ctx.arc(cx + lookX, cy, 46, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = '#eceae2';
+                    ctx.beginPath();
+                    ctx.arc(cx + lookX - 14, cy - 14, 11, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                }
+            }
+        };
+
+        /**
+         * STATE & FULL-BLEED TILED INFINITE STREAM ENGINE
+         */
+        let userItems = [];
+        let liveScoutItems = [];
+        const seenScoutUrls = new Set(SCOUT_DROP_01.map(i => i.url));
+        let isScouting = false;
+        let activeGifs = []; // Mounted full-width animated tiled strips
+        let svgRows = [];    // Mounted SVG tiled rows (so resize can add more copies seamlessly)
+        let isBlackBg = true;
+        let isAutoDrift = true; // Auto-moves bottom-to-top right out of the box
+        const SPEED_STEPS = [
+            { label: '0.5x', pxPerSec: 26 },
+            { label: '1x', pxPerSec: 52 },
+            { label: '2x', pxPerSec: 105 },
+            { label: '4x', pxPerSec: 210 }
+        ];
+        let speedIndex = 1;
+        let lastFrameTs = 0;
+        let scrollRemainder = 0;
+        let manualPauseUntil = 0;
+        let batchDeck = [];
+
+        // Scale strip height nicely on mobile so multiple horizontal copies stay clearly visible
+        function getEffectiveRowH(baseH) {
+            const scale = window.innerWidth < 640 ? 0.62 : 1;
+            return Math.max(96, Math.round(baseH * scale));
+        }
+
+        function loadUserItems() {
+            try {
+                const raw = localStorage.getItem('errr_tiled_user_v3');
+                if (raw) userItems = JSON.parse(raw);
+            } catch (_) {
+                userItems = [];
+            }
+        }
+
+        function saveUserItems() {
+            try {
+                localStorage.setItem('errr_tiled_user_v3', JSON.stringify(userItems));
+            } catch (_) {}
+        }
+
+        function shuffle(arr) {
+            const copy = arr.slice();
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function nextItemFromDeck() {
+            if (batchDeck.length === 0) {
+                const combined = [
+                    ...SCOUT_DROP_01,
+                    ...liveScoutItems,
+                    ...GIF_ITEMS,
+                    ...userItems,
+                    ...STATIC_ITEMS.slice(0, 4)
+                ];
+                batchDeck = shuffle(combined);
+            }
+            return batchDeck.pop();
+        }
+
+        // Fill an SVG strip container with enough identical side-by-side copies to span 100vw
+        function populateSvgTiles(track, item, rowH) {
+            const tileW = Math.max(40, Math.round(rowH * item.aspect));
+            const needed = Math.ceil(window.innerWidth / tileW) + 2;
+            const currentCount = track.children.length;
+
+            for (let i = 0; i < currentCount; i++) {
+                const el = track.children[i];
+                el.style.width = `${tileW}px`;
+                el.style.height = `${rowH}px`;
+            }
+
+            if (currentCount < needed) {
+                const temp = document.createElement('div');
+                temp.innerHTML = item.content.trim();
+                const templateSvg = temp.firstElementChild;
+                for (let i = currentCount; i < needed; i++) {
+                    const clone = templateSvg.cloneNode(true);
+                    clone.style.width = `${tileW}px`;
+                    clone.style.height = `${rowH}px`;
+                    track.appendChild(clone);
+                }
+            }
+        }
+
+        // Stamp a rendered GIF tile horizontally edge-to-edge across the full-width strip canvas
+        function stampGifAcrossStrip(g) {
+            const drawW = Math.max(24, Math.round(g.rowH * (g.w / g.h)));
+            const stripW = g.canvas.width;
+            for (let x = 0; x < stripW; x += drawW) {
+                g.ctx.drawImage(g.tileCanvas, 0, 0, g.w, g.h, x, 0, drawW, g.rowH);
+            }
+        }
+
+        // Build a single full-width clickable tiled strip row
+        function createRowNode(item) {
+            const rowH = getEffectiveRowH(item.rowH || 190);
+            const row = document.createElement('a');
+            row.className = 'strip-row';
+            row.href = item.href || 'https://www.flickr.com/explore';
+            row.target = '_blank';
+            row.rel = 'noopener noreferrer';
+            row.style.height = `${rowH}px`;
+
+            if (item.type === 'svg') {
+                const track = document.createElement('div');
+                track.className = 'flex flex-nowrap w-full h-full overflow-hidden';
+                populateSvgTiles(track, item, rowH);
+                row.appendChild(track);
+                svgRows.push({ row, track, item });
+            } else if (item.type === 'gif') {
+                const canvas = document.createElement('canvas');
+                canvas.className = 'gif-strip';
+                canvas.width = window.innerWidth;
+                canvas.height = rowH;
+                row.appendChild(canvas);
+
+                const tileCanvas = document.createElement('canvas');
+                tileCanvas.width = item.w;
+                tileCanvas.height = item.h;
+
+                const gifRecord = {
+                    row,
+                    canvas,
+                    ctx: canvas.getContext('2d'),
+                    tileCanvas,
+                    tileCtx: tileCanvas.getContext('2d'),
+                    w: item.w,
+                    h: item.h,
+                    baseRowH: item.rowH || 190,
+                    rowH,
+                    gifId: item.gifId,
+                    fps: item.fps,
+                    frame: Math.floor(Math.random() * 20),
+                    lastTick: 0
+                };
+
+                GIF_RENDERERS[item.gifId](gifRecord.tileCtx, item.w, item.h, gifRecord.frame);
+                stampGifAcrossStrip(gifRecord);
+                activeGifs.push(gifRecord);
+            } else if (item.type === 'url') {
+                const tileDiv = document.createElement('div');
+                tileDiv.className = 'w-full h-full';
+                tileDiv.style.backgroundImage = `url("${item.url.replace(/"/g, '%22')}")`;
+                tileDiv.style.backgroundRepeat = 'repeat-x';
+                tileDiv.style.backgroundSize = 'auto 100%';
+                tileDiv.style.backgroundPosition = 'left center';
+
+                // Graceful fallback if external archive image fails to load
+                const probe = new Image();
+                probe.onerror = () => {
+                    const fb = STATIC_ITEMS[Math.floor(Math.random() * STATIC_ITEMS.length)];
+                    row.innerHTML = '';
+                    const track = document.createElement('div');
+                    track.className = 'flex flex-nowrap w-full h-full overflow-hidden';
+                    populateSvgTiles(track, fb, rowH);
+                    row.appendChild(track);
+                    svgRows.push({ row, track, item: fb });
+                };
+                probe.src = item.url;
+
+                row.appendChild(tileDiv);
+            }
+
+            return row;
+        }
+
+        // Append next batch of tiled strips to the infinite stream
+        function appendBatch(count = 8) {
+            const filmstrip = document.getElementById('filmstrip');
+            const frag = document.createDocumentFragment();
+            for (let i = 0; i < count; i++) {
+                frag.appendChild(createRowNode(nextItemFromDeck()));
+            }
+            filmstrip.appendChild(frag);
+        }
+
+        // Prepend a newly added user strip right into the current viewport
+        function prependUserUrl(url, href) {
+            const item = {
+                type: 'url',
+                url,
+                href: href || url,
+                rowH: 195
+            };
+            userItems.unshift(item);
+            saveUserItems();
+
+            const filmstrip = document.getElementById('filmstrip');
+            const node = createRowNode(item);
+            filmstrip.insertBefore(node, filmstrip.firstChild);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            showToast('полоса добавлена в ленту');
+        }
+
+        // LIVE BROWSER SCOUT: queries Internet Archive + Wikimedia Commons open APIs
+        async function runLiveScout(topicKey = 'random', silent = false) {
+            if (isScouting) return;
+            isScouting = true;
+
+            const statusEl = document.getElementById('scoutStatus');
+            const btnEl = document.getElementById('runScoutBtn');
+            if (statusEl) statusEl.textContent = 'скаут роет архивы...';
+            if (btnEl) btnEl.disabled = true;
+            if (!silent) showToast('скаут вышел на охоту...');
+
+            try {
+                const preset = SCOUT_PRESETS[topicKey] || SCOUT_PRESETS.random;
+                const discovered = [];
+
+                const iaPage = 1 + Math.floor(Math.random() * 14);
+                const iaUrl = `https://archive.org/advancedsearch.php?q=${encodeURIComponent(preset.ia)}&fl[]=identifier&fl[]=title&rows=14&page=${iaPage}&output=json`;
+
+                const wikiOffset = Math.floor(Math.random() * 60);
+                const wikiUrl = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(preset.wiki)}&gsrnamespace=6&gsrlimit=10&gsroffset=${wikiOffset}&prop=imageinfo&iiprop=url&iiurlheight=240&format=json&origin=*`;
+
+                const [iaRes, wikiRes] = await Promise.allSettled([
+                    fetch(iaUrl).then(r => r.ok ? r.json() : null),
+                    fetch(wikiUrl).then(r => r.ok ? r.json() : null)
+                ]);
+
+                if (iaRes.status === 'fulfilled' && iaRes.value?.response?.docs) {
+                    iaRes.value.response.docs.forEach(doc => {
+                        if (!doc.identifier) return;
+                        const imgUrl = `https://archive.org/services/img/${encodeURIComponent(doc.identifier)}`;
+                        if (seenScoutUrls.has(imgUrl)) return;
+                        seenScoutUrls.add(imgUrl);
+                        discovered.push({
+                            type: 'url',
+                            title: doc.title || doc.identifier,
+                            url: imgUrl,
+                            href: `https://archive.org/details/${encodeURIComponent(doc.identifier)}`,
+                            rowH: 185 + Math.floor(Math.random() * 50)
+                        });
+                    });
+                }
+
+                if (wikiRes.status === 'fulfilled' && wikiRes.value?.query?.pages) {
+                    Object.values(wikiRes.value.query.pages).forEach(page => {
+                        const info = page.imageinfo && page.imageinfo[0];
+                        if (!info || !info.thumburl) return;
+                        if (seenScoutUrls.has(info.thumburl)) return;
+                        seenScoutUrls.add(info.thumburl);
+                        discovered.push({
+                            type: 'url',
+                            title: page.title || 'Wikimedia Commons',
+                            url: info.thumburl,
+                            href: info.descriptionurl || info.url,
+                            rowH: 180 + Math.floor(Math.random() * 45)
+                        });
+                    });
+                }
+
+                const fresh = shuffle(discovered);
+                if (fresh.length > 0) {
+                    liveScoutItems = [...fresh, ...liveScoutItems].slice(0, 90);
+                    batchDeck = shuffle([...fresh, ...batchDeck]);
+
+                    if (!silent) {
+                        const filmstrip = document.getElementById('filmstrip');
+                        const frag = document.createDocumentFragment();
+                        fresh.slice(0, 6).forEach(item => frag.appendChild(createRowNode(item)));
+                        filmstrip.insertBefore(frag, filmstrip.firstChild);
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                        showToast(`скаут принёс +${fresh.length} живых полос`);
+                    }
+                    if (statusEl) statusEl.textContent = `+${fresh.length} полос в ленте`;
+                } else {
+                    if (!silent) showToast('архивы спят — крутим улов #01');
+                    if (statusEl) statusEl.textContent = 'работает улов #01';
+                }
+            } catch (_) {
+                if (!silent) showToast('ошибка сети — крутим улов #01');
+                if (statusEl) statusEl.textContent = 'работает улов #01';
+            } finally {
+                if (btnEl) btnEl.disabled = false;
+                isScouting = false;
+            }
+        }
+
+        // Resize handler: keeps all tiled SVG rows & full-width GIF canvases edge-to-edge
+        function handleResize() {
+            const vw = window.innerWidth;
+            for (let i = 0; i < svgRows.length; i++) {
+                const s = svgRows[i];
+                const newH = getEffectiveRowH(s.item.rowH || 190);
+                s.row.style.height = `${newH}px`;
+                populateSvgTiles(s.track, s.item, newH);
+            }
+            for (let i = 0; i < activeGifs.length; i++) {
+                const g = activeGifs[i];
+                const newH = getEffectiveRowH(g.baseRowH);
+                g.rowH = newH;
+                g.row.style.height = `${newH}px`;
+                g.canvas.width = vw;
+                g.canvas.height = newH;
+                stampGifAcrossStrip(g);
+            }
+        }
+
+        // Toast helper
+        let toastTimer = null;
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            document.getElementById('toastInner').textContent = msg;
+            el.classList.remove('opacity-0');
+            el.classList.add('opacity-100');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                el.classList.remove('opacity-100');
+                el.classList.add('opacity-0');
+            }, 1800);
+        }
+
+        // Master Animation Loop: renders visible GIF tiles + continuous smooth bottom-to-top drift
+        function animateLoop(timestamp) {
+            if (!lastFrameTs) lastFrameTs = timestamp;
+            const dt = Math.min(0.1, (timestamp - lastFrameTs) / 1000);
+            lastFrameTs = timestamp;
+
+            const vh = window.innerHeight;
+
+            for (let i = 0; i < activeGifs.length; i++) {
+                const g = activeGifs[i];
+                const interval = 1000 / g.fps;
+                if (timestamp - g.lastTick >= interval) {
+                    const rect = g.canvas.getBoundingClientRect();
+                    if (rect.bottom >= -180 && rect.top <= vh + 180) {
+                        g.frame++;
+                        GIF_RENDERERS[g.gifId](g.tileCtx, g.w, g.h, g.frame);
+                        stampGifAcrossStrip(g);
+                    }
+                    g.lastTick = timestamp;
+                }
+            }
+
+            if (isAutoDrift && timestamp > manualPauseUntil) {
+                const pxPerSec = SPEED_STEPS[speedIndex].pxPerSec;
+                scrollRemainder += pxPerSec * dt;
+                const step = Math.trunc(scrollRemainder);
+                if (step !== 0) {
+                    window.scrollBy(0, step);
+                    scrollRemainder -= step;
+                }
+            }
+
+            requestAnimationFrame(animateLoop);
+        }
+
+        function toggleBackground() {
+            isBlackBg = !isBlackBg;
+            document.body.classList.toggle('mode-black', isBlackBg);
+            document.body.classList.toggle('mode-white', !isBlackBg);
+            document.getElementById('bgLabel').textContent = isBlackBg ? 'чёрный' : 'белый';
+            showToast(isBlackBg ? 'чёрный фон' : 'белый фон');
+        }
+
+        function toggleDrift() {
+            isAutoDrift = !isAutoDrift;
+            document.getElementById('driftLabel').textContent = isAutoDrift ? 'идёт' : 'пауза';
+            showToast(isAutoDrift ? 'лента поехала' : 'пауза');
+        }
+
+        function cycleSpeed() {
+            speedIndex = (speedIndex + 1) % SPEED_STEPS.length;
+            const s = SPEED_STEPS[speedIndex];
+            document.getElementById('speedLabel').textContent = s.label;
+            showToast(`скорость ${s.label}`);
+        }
+
+        function initInteractions() {
+            const sentinel = document.getElementById('sentinel');
+            const observer = new IntersectionObserver((entries) => {
+                if (entries[0].isIntersecting) {
+                    appendBatch(8);
+                }
+            }, { rootMargin: '1200px' });
+            observer.observe(sentinel);
+
+            window.addEventListener('wheel', () => {
+                manualPauseUntil = performance.now() + 260;
+                scrollRemainder = 0;
+            }, { passive: true });
+
+            window.addEventListener('touchstart', () => {
+                manualPauseUntil = performance.now() + 500;
+                scrollRemainder = 0;
+            }, { passive: true });
+
+            window.addEventListener('touchmove', () => {
+                manualPauseUntil = performance.now() + 400;
+                scrollRemainder = 0;
+            }, { passive: true });
+
+            let resizeTimer = null;
+            window.addEventListener('resize', () => {
+                if (resizeTimer) clearTimeout(resizeTimer);
+                resizeTimer = setTimeout(handleResize, 80);
+            });
+
+            const overlay = document.getElementById('secretOverlay');
+            const openSecret = () => overlay.classList.remove('hidden');
+            const closeSecret = () => overlay.classList.add('hidden');
+
+            document.getElementById('ghostTrigger').addEventListener('click', openSecret);
+            document.getElementById('closeSecretBtn').addEventListener('click', closeSecret);
+            overlay.addEventListener('click', (e) => {
+                if (e.target === overlay) closeSecret();
+            });
+
+            document.getElementById('dropUrlForm').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const urlInput = document.getElementById('urlInput');
+                const hrefInput = document.getElementById('hrefInput');
+                const url = urlInput.value.trim();
+                const href = hrefInput.value.trim();
+                if (!url) return;
+                prependUserUrl(url, href);
+                urlInput.value = '';
+                hrefInput.value = '';
+                closeSecret();
+            });
+
+            document.getElementById('toggleDriftBtn').addEventListener('click', toggleDrift);
+            document.getElementById('cycleSpeedBtn').addEventListener('click', cycleSpeed);
+            document.getElementById('toggleBgBtn').addEventListener('click', toggleBackground);
+            document.getElementById('runScoutBtn').addEventListener('click', () => {
+                const topic = document.getElementById('scoutTopicSelect').value;
+                closeSecret();
+                runLiveScout(topic, false);
+            });
+
+            // Direct Drag & Drop of any local image or GIF straight onto the page
+            window.addEventListener('dragover', (e) => e.preventDefault());
+            window.addEventListener('drop', (e) => {
+                e.preventDefault();
+                const files = e.dataTransfer?.files;
+                if (!files || files.length === 0) return;
+                const file = files[0];
+                if (file.type.startsWith('image/')) {
+                    const objUrl = URL.createObjectURL(file);
+                    const filmstrip = document.getElementById('filmstrip');
+                    const node = createRowNode({
+                        type: 'url',
+                        url: objUrl,
+                        href: 'https://www.flickr.com/explore',
+                        rowH: 195
+                    });
+                    filmstrip.insertBefore(node, filmstrip.firstChild);
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                    showToast('файл затайлен в ленту');
+                }
+            });
+
+            // Silent Keyboard Shortcuts
+            document.addEventListener('keydown', (e) => {
+                const tag = document.activeElement?.tagName;
+                if (tag === 'INPUT' || tag === 'TEXTAREA') {
+                    if (e.key === 'Escape') closeSecret();
+                    return;
+                }
+                if (e.key === 'Escape') {
+                    closeSecret();
+                } else if (e.code === 'Space') {
+                    e.preventDefault();
+                    toggleDrift();
+                } else if (e.key.toLowerCase() === 'b' || e.key.toLowerCase() === 'и') {
+                    toggleBackground();
+                } else if (e.key.toLowerCase() === 's' || e.key.toLowerCase() === 'ы') {
+                    const topic = document.getElementById('scoutTopicSelect').value;
+                    runLiveScout(topic, false);
+                } else if (e.key.toLowerCase() === 'e' || e.key.toLowerCase() === 'у') {
+                    overlay.classList.toggle('hidden');
+                }
+            });
+        }
+
+        // Start everything cleanly on window load
+        window.onload = function() {
+            loadUserItems();
+            const initialOrder = [
+                SCOUT_DROP_01[0],   // San Francisco Oracle No. 12 (1968)
+                GIF_ITEMS[0],       // Neon Motel GIF
+                SCOUT_DROP_01[2],   // East Village Other (1969)
+                SCOUT_DROP_01[4],   // Mondo 2000 Issue 01 (1989)
+                GIF_ITEMS[1],       // Night Highway GIF
+                SCOUT_DROP_01[10],  // Heavy Metal July 1977
+                SCOUT_DROP_01[8],   // Provoke Japan
+                GIF_ITEMS[2],       // VHS Tracking GIF
+                SCOUT_DROP_01[6],   // Emigre #11
+                SCOUT_DROP_01[9],   // POPEYE City Boys
+                GIF_ITEMS[3],       // Rotorelief GIF
+                SCOUT_DROP_01[3],   // Whole Earth Catalog 1969
+                SCOUT_DROP_01[1],   // San Francisco Oracle No. 10 (1967)
+                SCOUT_DROP_01[12]   // Psychedelic Posters
+            ];
+            const filmstrip = document.getElementById('filmstrip');
+            userItems.forEach(u => filmstrip.appendChild(createRowNode(u)));
+            initialOrder.forEach(item => filmstrip.appendChild(createRowNode(item)));
+
+            initInteractions();
+            requestAnimationFrame(animateLoop);
+
+            // Quietly kick off a live scout raid in the background so endless fresh scans keep arriving
+            runLiveScout('random', true);
+        };
+    </script>
+</body>
+</html>
